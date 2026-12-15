@@ -4,48 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MR ADRIANO — Bot & Canal officiels</title>
-<meta name="description" content="Page officielle de Mr Adriano : le bot Telegram pour les sélections du jour et le canal pour les analyses. Contenu éducatif, aucune garantie de gains.">
+<meta name="description" content="Page officielle de Mr Adriano : suis les étapes, et à la fin tu reçois le lien du bot Telegram. Contenu éducatif, aucune garantie de gains.">
 <meta property="og:title" content="MR ADRIANO — Bot & Canal officiels">
-<meta property="og:description" content="Écoute le message, appuie sur Continue, et suis les étapes. C'est gratuit.">
+<meta property="og:description" content="Suis les étapes une par une et récupère le lien du bot. C'est gratuit.">
 <meta property="og:image" content="logo.jpg">
 <style>
-  :root{--gold:#f5b301;--gold2:#ff8a00;--bg:#08080a;--card:#121216;--line:#26262e;--text:#f4f4f5;--muted:#a1a1aa}
+  :root{--gold:#f5b301;--gold2:#ff8a00;--line:#26262e;--text:#f4f4f5;--muted:#a1a1aa}
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:radial-gradient(120% 70% at 50% -10%,#1a1206 0%,#08080a 55%,#050506 100%);color:var(--text);
        font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:18px 12px 26px}
-  .phone{width:100%;max-width:470px;display:flex;flex-direction:column;gap:0;background:#0b0b0e;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+  .phone{width:100%;max-width:470px;display:flex;flex-direction:column;background:#0b0b0e;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55)}
   .head{display:flex;align-items:center;gap:12px;padding:13px 15px;background:linear-gradient(180deg,#15120b,#101013);border-bottom:1px solid var(--line)}
   .head img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold)}
   .head .n{font-weight:700;font-size:15.5px;letter-spacing:.3px}
   .head .s{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:2px}
   .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
-  .chat{padding:18px 14px 8px;display:flex;flex-direction:column;gap:11px;flex:1}
-  .bub{max-width:88%;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 5px;padding:12px 14px;font-size:14.3px;line-height:1.5}
+  .chat{padding:18px 14px 14px;display:flex;flex-direction:column;gap:11px}
+  .bub{max-width:88%;background:#121216;border:1px solid var(--line);border-radius:16px 16px 16px 5px;padding:12px 14px;font-size:14.3px;line-height:1.5}
   .bub b{color:var(--gold)}
-  .me{background:linear-gradient(135deg,#2a2005,#1b1608);border-color:#3a2c08;border-radius:16px 16px 5px 16px;align-self:flex-end}
-  .audio{display:flex;align-items:center;gap:11px;max-width:88%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+  .audio{display:flex;align-items:center;gap:11px;max-width:88%;background:#121216;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
   .play{width:42px;height:42px;flex:0 0 42px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#120d00;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .track{flex:1;height:5px;background:#2a2a33;border-radius:4px;overflow:hidden}
   .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
   .times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:5px;letter-spacing:.5px}
-  .cont{display:none}
-  .card{background:#101014;border:1px solid #2f2a18;border-radius:16px;padding:14px}
-  .step{display:flex;gap:11px;margin-bottom:12px}
-  .num{width:26px;height:26px;flex:0 0 26px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#120d00;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
-  .step .t{font-size:14px;font-weight:600;line-height:1.35}
-  .step .d{font-size:12.6px;color:var(--muted);margin-top:3px;line-height:1.4}
-  a.btn{display:block;text-align:center;text-decoration:none;padding:14px 16px;border-radius:13px;font-weight:700;font-size:15px;margin-top:4px}
+  a.btn{display:block;text-align:center;text-decoration:none;padding:14px 16px;border-radius:13px;font-weight:700;font-size:15px}
   .gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#100b00}
-  .ghost{background:transparent;color:var(--gold);border:1px solid #4a3a10;margin-top:9px}
-  .q{display:flex;flex-direction:column;gap:9px;margin-top:4px}
-  .q button{text-align:left;background:var(--card);border:1px solid var(--line);color:var(--text);padding:13px 14px;border-radius:14px;font-size:13.8px;cursor:pointer;line-height:1.35}
-  .q button:active{background:#191920}
-  .foot{border-top:1px solid var(--line);background:#0d0d10}
-  .bar{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;font-size:11px;letter-spacing:1.3px;color:#c9a24a;cursor:pointer}
-  .panel{display:none;padding:0 15px 15px}
+  .ghost{background:transparent;color:var(--gold);border:1px solid #4a3a10}
+  .card{background:#101014;border:1px solid #2f2a18;border-radius:16px;padding:15px;display:none}
+  .card.on{display:block}
+  .pill{display:inline-block;font-size:10.5px;letter-spacing:1.2px;color:#c9a24a;border:1px solid #3a2c08;background:#1a1408;border-radius:20px;padding:5px 11px;margin-bottom:11px}
+  .t{font-size:15.5px;font-weight:700;line-height:1.35}
+  .d{font-size:13.3px;color:var(--muted);margin-top:7px;line-height:1.5}
+  .card a.btn{margin-top:14px}
+  .bar{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;font-size:11px;letter-spacing:1.3px;color:#c9a24a;cursor:pointer;border-top:1px solid var(--line);background:#0d0d10}
+  .panel{display:none;padding:0 15px 15px;background:#0d0d10}
   .panel a.plat{display:inline-block;text-decoration:none;background:linear-gradient(135deg,#0d5c2f,#0a7a3c);color:#fff;font-weight:700;font-size:13.5px;padding:11px 16px;border-radius:11px;margin-bottom:11px}
   .code{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#12121a;border:1px solid #2a2a31;border-radius:11px;padding:11px 12px;margin-bottom:8px}
-  .code span{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--gold);letter-spacing:.5px}
+  .code span{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--gold)}
   .code button{background:#1d1d24;border:1px solid #33333d;color:#e7e7ea;font-size:11.5px;padding:7px 11px;border-radius:8px;cursor:pointer}
   .input{display:flex;align-items:center;gap:9px;padding:11px 13px;background:#0b0b0e;border-top:1px solid var(--line)}
   .input a{flex:1;text-decoration:none;color:#7c7c86;background:#15151a;border:1px solid #26262e;border-radius:22px;padding:12px 15px;font-size:13.5px}
@@ -57,14 +52,11 @@
 <div class="phone">
   <div class="head">
     <img src="logo.jpg" alt="Mr Adriano">
-    <div>
-      <div class="n">Mr Adriano</div>
-      <div class="s"><i class="dot"></i>En ligne</div>
-    </div>
+    <div><div class="n">Mr Adriano</div><div class="s"><i class="dot"></i>En ligne</div></div>
   </div>
 
   <div class="chat">
-    <div class="bub">Bonjour 👋 Je suis <b>Mr Adriano</b>. Écoute le message vocal ci-dessous, puis appuie sur <b>Continue</b> pour voir les étapes. C'est gratuit.</div>
+    <div class="bub">Bonjour 👋 Je suis <b>Mr Adriano</b>. Écoute le message vocal, puis suis les étapes une par une. À la fin, tu reçois le lien de mon bot.</div>
 
     <div class="audio">
       <button class="play" id="play">▶</button>
@@ -73,36 +65,33 @@
         <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
       </div>
     </div>
-    <audio id="msg" src="message.mp3?v=7" preload="metadata"></audio>
+    <audio id="msg" src="message.mp3?v=8" preload="metadata"></audio>
 
-    <a class="btn gold" id="cont" href="#etapes">Continue ➜</a>
+    <a class="btn gold" id="start" href="#">Commencer</a>
 
-    <div class="cont" id="etapes">
-      <div class="card">
-        <div class="step"><div class="num">1</div><div><div class="t">Rejoins mon canal Telegram</div><div class="d">C'est là que je publie les sélections et les résultats chaque jour.</div></div></div>
-        <a class="btn gold" href="https://t.me/mr_adriano02" target="_blank" rel="noopener">Rejoindre le canal</a>
-
-        <div class="step" style="margin-top:16px"><div class="num">2</div><div><div class="t">Ouvre mon bot Telegram</div><div class="d">Une fois abonné au canal, lance le bot pour recevoir les sélections du jour.</div></div></div>
-        <a class="btn ghost" href="https://t.me/mr_adriano02_bot" target="_blank" rel="noopener">Ouvrir le bot</a>
-      </div>
+    <div class="card" id="stepCard">
+      <div class="pill" id="pill">ÉTAPE 1</div>
+      <div class="t" id="title"></div>
+      <div class="d" id="desc"></div>
+      <a class="btn ghost" id="link" href="#" target="_blank" rel="noopener" style="display:none"></a>
+      <a class="btn gold" id="next" href="#">Suivant ➜</a>
     </div>
 
-    <div class="q">
-      <button data-go="https://t.me/mr_adriano02">Comment rejoindre le canal ?</button>
-      <button data-go="https://t.me/mr_adriano02_bot">Comment ouvrir le bot ?</button>
-      <button data-go="#codes">Quel est mon code promo 1xBet ?</button>
-      <button data-go="https://t.me/mr_adriano02_bot">Comment recevoir les sélections du jour ?</button>
+    <div class="card" id="finalCard">
+      <div class="pill">C'EST TERMINÉ ✅</div>
+      <div class="t">Voici mon bot Telegram</div>
+      <div class="d">Ouvre-le pour recevoir les sélections du jour. Pense aussi à rejoindre mon canal.</div>
+      <a class="btn gold" href="https://t.me/mr_adriano02_bot" target="_blank" rel="noopener">Ouvrir mon bot</a>
+      <a class="btn ghost" href="https://t.me/mr_adriano02" target="_blank" rel="noopener" style="margin-top:9px">Rejoindre mon canal</a>
     </div>
   </div>
 
-  <div class="foot">
-    <div class="bar" id="bar"><span>PLATEFORMES &amp; CODE PROMO</span><span id="barTxt">Afficher</span></div>
-    <div class="panel" id="codes">
-      <a class="plat" href="https://reffpa.com/L?tag=d_6503297m_64309c_&site=6503297&ad=64309&r=registration" target="_blank" rel="noopener">S'inscrire sur 1XBET</a>
-      <div class="code"><span>1x_6463680</span><button class="cp" data-c="1x_6463680">Copier</button></div>
-      <div class="code"><span>1x_6463683</span><button class="cp" data-c="1x_6463683">Copier</button></div>
-      <a class="btn ghost" href="https://whatsapp.com/channel/0029Vb9WkPa1t90UOXwwHt2t" target="_blank" rel="noopener">Mon WhatsApp</a>
-    </div>
+  <div class="bar" id="bar"><span>PLATEFORMES &amp; CODE PROMO</span><span id="barTxt">Afficher</span></div>
+  <div class="panel" id="codes">
+    <a class="plat" href="https://reffpa.com/L?tag=d_6503297m_64309c_&site=6503297&ad=64309&r=registration" target="_blank" rel="noopener">S'inscrire sur 1XBET</a>
+    <div class="code"><span>1x_6463680</span><button class="cp" data-c="1x_6463680">Copier</button></div>
+    <div class="code"><span>1x_6463683</span><button class="cp" data-c="1x_6463683">Copier</button></div>
+    <a class="btn ghost" href="https://whatsapp.com/channel/0029Vb9WkPa1t90UOXwwHt2t" target="_blank" rel="noopener" style="margin-top:6px">Mon WhatsApp</a>
   </div>
 
   <div class="input">
@@ -114,6 +103,7 @@
 </div>
 
 <script>
+  var STEPS = [];
   var a=document.getElementById('msg'),p=document.getElementById('play'),f=document.getElementById('fill'),
       c=document.getElementById('cur'),d=document.getElementById('dur');
   function mm(s){s=Math.floor(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -121,23 +111,31 @@
   a.addEventListener('timeupdate',function(){c.textContent=mm(a.currentTime);f.style.width=(a.duration?(a.currentTime/a.duration*100):0)+'%'});
   p.addEventListener('click',function(){if(a.paused){a.play();p.textContent='❚❚'}else{a.pause();p.textContent='▶'}});
   a.addEventListener('ended',function(){p.textContent='▶';f.style.width='0%'});
-  document.getElementById('cont').addEventListener('click',function(){
-    var e=document.getElementById('etapes');e.style.display='block';this.style.display='none';
-    e.scrollIntoView({behavior:'smooth',block:'center'});
-  });
+
+  var i=0, sc=document.getElementById('stepCard'), fc=document.getElementById('finalCard'),
+      st=document.getElementById('start'), ttl=document.getElementById('title'),
+      dsc=document.getElementById('desc'), lnk=document.getElementById('link'),
+      nxt=document.getElementById('next'), pill=document.getElementById('pill');
+
+  function render(){
+    if(i>=STEPS.length){ sc.classList.remove('on'); fc.classList.add('on'); fc.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    var s=STEPS[i];
+    pill.textContent='ÉTAPE '+(i+1)+' SUR '+STEPS.length;
+    ttl.textContent=s.title; dsc.textContent=s.desc;
+    if(s.link){ lnk.style.display='block'; lnk.href=s.link.url; lnk.textContent=s.link.label; } else { lnk.style.display='none'; }
+    nxt.textContent = (i===STEPS.length-1) ? 'Voir mon bot ➜' : 'Suivant ➜';
+    sc.classList.add('on'); sc.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  st.addEventListener('click',function(e){e.preventDefault(); st.style.display='none'; i=0; render();});
+  nxt.addEventListener('click',function(e){e.preventDefault(); i++; render();});
+
   document.getElementById('bar').addEventListener('click',function(){
     var pn=document.getElementById('codes'),b=document.getElementById('barTxt');
-    var open=pn.style.display==='block';pn.style.display=open?'none':'block';b.textContent=open?'Afficher':'Masquer';
+    var open=pn.style.display==='block'; pn.style.display=open?'none':'block'; b.textContent=open?'Afficher':'Masquer';
   });
   document.querySelectorAll('.cp').forEach(function(btn){
     btn.addEventListener('click',function(){var t=btn.getAttribute('data-c');
       navigator.clipboard.writeText(t).then(function(){btn.textContent='Copié';setTimeout(function(){btn.textContent='Copier'},1500)})});
-  });
-  document.querySelectorAll('.q button').forEach(function(btn){
-    btn.addEventListener('click',function(){var g=btn.getAttribute('data-go');
-      if(g.charAt(0)==='#'){var pn=document.getElementById('codes');pn.style.display='block';
-        document.getElementById('barTxt').textContent='Masquer';pn.scrollIntoView({behavior:'smooth',block:'center'})}
-      else{window.open(g,'_blank')}});
   });
 </script>
 </body>
