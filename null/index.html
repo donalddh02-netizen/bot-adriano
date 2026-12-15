@@ -3,36 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MR ADRIANO — Canal officiel</title>
-<meta name="description" content="Page officielle de Mr Adriano : pronostics football, analyses et code promo. Contenu éducatif, aucune garantie de gains.">
-<meta property="og:title" content="MR ADRIANO — Canal officiel">
-<meta property="og:description" content="Pronostics football, analyses et code promo. Contenu éducatif, aucune garantie de gains.">
+<title>MR ADRIANO — Bot &amp; Canal officiels</title>
+<meta name="description" content="Page officielle de Mr Adriano : le bot Telegram pour les sélections du jour, le canal pour les analyses et résultats. Contenu éducatif, aucune garantie de gains.">
+<meta property="og:title" content="MR ADRIANO — Bot &amp; Canal officiels">
+<meta property="og:description" content="Le bot Telegram pour les sélections du jour, le canal pour les analyses. Aucune garantie de gains.">
 <meta property="og:image" content="logo.jpg">
 <style>
   :root{--gold:#f5b301;--gold2:#ff8a00;--bg:#08080a;--card:#121215;--line:#2a2a31;--text:#f4f4f5;--muted:#a1a1aa}
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:radial-gradient(120% 80% at 50% -10%, #1a1206 0%, #08080a 55%, #050506 100%);
        color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-       min-height:100vh;display:flex;justify-content:center;padding:28px 18px 40px}
-  .wrap{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:22px}
-  .avatar{position:relative;width:148px;height:148px;border-radius:50%;padding:3px;
+       min-height:100vh;display:flex;justify-content:center;padding:26px 18px 38px}
+  .wrap{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:18px}
+  .avatar{position:relative;width:140px;height:140px;border-radius:50%;padding:3px;
           background:linear-gradient(145deg,var(--gold),#7a4d00 55%,var(--gold2));
           box-shadow:0 0 0 1px #2a1c00,0 18px 50px rgba(245,179,1,.18)}
   .avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;background:#000}
-  .status{position:absolute;bottom:8px;right:8px;display:flex;align-items:center;gap:6px;
+  .status{position:absolute;bottom:7px;right:7px;display:flex;align-items:center;gap:6px;
           background:#0d0d0f;border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:11px}
-  .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:p 1.8s infinite}
+  .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;animation:p 1.8s infinite}
   @keyframes p{0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
   h1{font-size:26px;letter-spacing:.5px;text-align:center;
      background:linear-gradient(180deg,#fff 20%,var(--gold) 70%,var(--gold2));
      -webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
-  .handle{color:var(--muted);font-size:13px;margin-top:-14px}
+  .handle{color:var(--muted);font-size:13px;margin-top:-12px}
   .intro{text-align:center;color:#d4d4d8;font-size:15px;line-height:1.55;max-width:430px}
-  .sect{width:100%;text-align:center;font-size:12px;letter-spacing:1.6px;color:#8b8b93;margin-top:6px}
+  .card{width:100%;background:linear-gradient(180deg,#15151a,#101014);border:1px solid var(--line);border-radius:18px;padding:15px}
+  .audio{display:flex;align-items:center;gap:14px}
+  .play{width:50px;height:50px;flex:0 0 50px;border-radius:50%;border:none;cursor:pointer;
+        background:linear-gradient(145deg,var(--gold),var(--gold2));color:#1a1200;font-size:18px;
+        display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(245,179,1,.25)}
+  .abar{flex:1;display:flex;flex-direction:column;gap:8px}
+  .track{height:6px;border-radius:99px;background:#26262c;overflow:hidden}
+  .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+  .times{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .cta{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;
+       font-weight:800;padding:16px;border-radius:16px;font-size:16px}
+  .bot{background:linear-gradient(145deg,#4aa3ff,#1f6fd0);color:#04121f}
+  .canal{background:#15151a;color:#f4f4f5;border:1px solid #34343c}
+  .sect{width:100%;text-align:center;font-size:12px;letter-spacing:1.6px;color:#8b8b93;margin-top:4px}
   .plats{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .plat{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 10px;border-radius:14px;
-        text-decoration:none;color:#fff;font-weight:700;border:1px solid #34343c;background:#15151a;transition:.2s}
-  .plat:hover{border-color:var(--gold);transform:translateY(-1px)}
+  .plat{display:flex;align-items:center;justify-content:center;gap:10px;padding:15px 10px;border-radius:14px;
+        text-decoration:none;color:#fff;font-weight:700;border:1px solid #34343c;background:#15151a}
   .plat .b{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;
            font-size:13px;font-weight:800;color:#120c00;background:linear-gradient(145deg,var(--gold),var(--gold2))}
   .promo{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -41,10 +53,9 @@
   .promo .lab{font-size:11px;letter-spacing:1.4px;color:#c9a24a}
   .promo .code{font-size:20px;font-weight:800;letter-spacing:2px;color:var(--gold)}
   .copy{border:1px solid #3a3a42;background:#191920;color:#e4e4e7;border-radius:10px;padding:9px 13px;font-size:13px;cursor:pointer}
-  .copy:active{transform:scale(.97)}
   .wa{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;
-      background:linear-gradient(145deg,#25d366,#128c4b);color:#04140a;font-weight:800;padding:16px;border-radius:16px}
-  footer{color:#6b6b73;font-size:11px;text-align:center;line-height:1.6;margin-top:6px}
+      background:linear-gradient(145deg,#25d366,#128c4b);color:#04140a;font-weight:800;padding:15px;border-radius:16px}
+  footer{color:#6b6b73;font-size:11px;text-align:center;line-height:1.6;margin-top:4px}
 </style>
 </head>
 <body>
@@ -55,7 +66,19 @@
   </div>
   <h1>MR ADRIANO</h1>
   <div class="handle">@mr_adriano02</div>
-  <p class="intro">Bonjour 👋 Je suis Mr Adriano. Choisis ta plateforme ci-dessous, ou écris-moi directement.</p>
+  <p class="intro">Bonjour 👋 Écoute le message, puis ouvre mon bot pour les sélections du jour.</p>
+
+  <div class="card audio">
+    <button class="play" id="play" aria-label="Lire le message">▶</button>
+    <div class="abar">
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    </div>
+  </div>
+  <audio id="msg" src="message.mp3" preload="metadata"></audio>
+
+  <a class="cta bot" href="https://t.me/mr_adriano02_bot" target="_blank" rel="noopener">Ouvrir mon bot Telegram</a>
+  <a class="cta canal" href="https://t.me/mr_adriano02" target="_blank" rel="noopener">Mon canal Telegram</a>
 
   <div class="sect">PLATEFORMES &amp; CODE PROMO</div>
   <div class="plats">
@@ -73,9 +96,16 @@
   <footer>Contenu éducatif — aucune garantie de gains.<br>Jouez de façon responsable. Interdit aux moins de 18 ans.</footer>
 </div>
 <script>
+  var a = document.getElementById('msg'), p = document.getElementById('play'),
+      f = document.getElementById('fill'), c = document.getElementById('cur'), d = document.getElementById('dur');
+  function fmt(s){ s = Math.floor(s||0); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+  a.addEventListener('loadedmetadata', function(){ d.textContent = fmt(a.duration); });
+  a.addEventListener('timeupdate', function(){ c.textContent = fmt(a.currentTime); if (a.duration) f.style.width = (a.currentTime/a.duration*100)+'%'; });
+  a.addEventListener('ended', function(){ p.textContent = '▶'; f.style.width='0%'; });
+  p.addEventListener('click', function(){ if (a.paused){ a.play(); p.textContent='❚❚'; } else { a.pause(); p.textContent='▶'; } });
   document.getElementById('copy').addEventListener('click', function(){
-    var b = this, t = document.getElementById('code').textContent;
-    navigator.clipboard.writeText(t).then(function(){ b.textContent = 'Copié'; setTimeout(function(){ b.textContent = 'Copier'; }, 1600); });
+    var b=this,t=document.getElementById('code').textContent;
+    navigator.clipboard.writeText(t).then(function(){ b.textContent='Copié'; setTimeout(function(){ b.textContent='Copier'; },1600); });
   });
 </script>
 </body>
