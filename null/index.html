@@ -56,7 +56,7 @@
   </div>
 
   <div class="chat">
-    <div class="bub">Bonjour 👋 Je suis <b>Mr Adriano</b>. Écoute le message vocal, puis suis les étapes une par une. À la fin, tu reçois le lien de mon bot.</div>
+    <div class="bub">Pour accéder aux <b>méthodes et informations réservées</b>, il y a deux conditions : t'inscrire chez le bookmaker partenaire avec le code <b>R5BOT</b>, puis faire un premier dépôt d'au moins <b>600 FCFA</b>. Suis les étapes une par une.</div>
 
     <div class="audio">
       <button class="play" id="play">▶</button>
@@ -89,6 +89,7 @@
   <div class="bar" id="bar"><span>PLATEFORMES &amp; CODE PROMO</span><span id="barTxt">Afficher</span></div>
   <div class="panel" id="codes">
     <a class="plat" href="https://reffpa.com/L?tag=d_6503297m_64309c_&site=6503297&ad=64309&r=registration" target="_blank" rel="noopener">S'inscrire sur 1XBET</a>
+    <div class="code"><span>R5BOT</span><button class="cp" data-c="R5BOT">Copier</button></div>
     <div class="code"><span>1x_6463680</span><button class="cp" data-c="1x_6463680">Copier</button></div>
     <div class="code"><span>1x_6463683</span><button class="cp" data-c="1x_6463683">Copier</button></div>
     <a class="btn ghost" href="https://whatsapp.com/channel/0029Vb9WkPa1t90UOXwwHt2t" target="_blank" rel="noopener" style="margin-top:6px">Mon WhatsApp</a>
@@ -103,7 +104,11 @@
 </div>
 
 <script>
-  var STEPS = [];
+  var STEPS = [
+    {title:"Inscris-toi chez un bookmaker partenaire", desc:"Crée ton compte avec mon code promo R5BOT dans le champ code promotionnel. Sans ce code, tu n'as pas accès au contenu réservé.", link:{label:"S'inscrire avec mon lien", url:"https://reffpa.com/L?tag=d_6503297m_64309c_&site=6503297&ad=64309&r=registration"}},
+    {title:"Fais un premier dépôt d'au moins 600 FCFA", desc:"Un premier dépôt de 600 FCFA minimum valide ton compte et confirme ton inscription."},
+    {title:"Conditions remplies", desc:"Les deux conditions sont validées : tu peux maintenant débloquer le contenu exclusif."}
+  ];
   var a=document.getElementById('msg'),p=document.getElementById('play'),f=document.getElementById('fill'),
       c=document.getElementById('cur'),d=document.getElementById('dur');
   function mm(s){s=Math.floor(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
