@@ -82,13 +82,19 @@
 
   <div class="sect">PLATEFORMES &amp; CODE PROMO</div>
   <div class="plats">
-    <a class="plat" href="https://t.me/mr_adriano02" target="_blank" rel="noopener"><span class="b">1X</span>1XBET</a>
-    <a class="plat" href="https://t.me/mr_adriano02" target="_blank" rel="noopener"><span class="b">M</span>MELBET</a>
+    <a class="plat" style="grid-column:1/-1" href="https://reffpa.com/L?tag=d_6503297m_64309c_&site=6503297&ad=64309&r=registration" target="_blank" rel="noopener"><span class="b">1X</span>S'inscrire sur 1XBET</a>
   </div>
 
-  <div class="promo">
-    <div><div class="lab">CODE PROMO</div><div class="code" id="code">MRADRIANO</div></div>
-    <button class="copy" id="copy">Copier</button>
+  <div class="promo" style="flex-direction:column;align-items:stretch;gap:10px">
+    <div class="lab" style="font-size:11px;letter-spacing:1.4px;color:#c9a24a">MON CODE PROMO 1XBET</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div class="code" id="code">1x_6463680</div>
+      <button class="copy" data-code="1x_6463680">Copier</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div class="code" id="code2">1x_6463683</div>
+      <button class="copy" data-code="1x_6463683">Copier</button>
+    </div>
   </div>
 
   <a class="wa" href="https://whatsapp.com/channel/0029Vb9WkPa1t90UOXwwHt2t" target="_blank" rel="noopener">Mon WhatsApp</a>
@@ -103,9 +109,12 @@
   a.addEventListener('timeupdate', function(){ c.textContent = fmt(a.currentTime); if (a.duration) f.style.width = (a.currentTime/a.duration*100)+'%'; });
   a.addEventListener('ended', function(){ p.textContent = '▶'; f.style.width='0%'; });
   p.addEventListener('click', function(){ if (a.paused){ a.play(); p.textContent='❚❚'; } else { a.pause(); p.textContent='▶'; } });
-  document.getElementById('copy').addEventListener('click', function(){
-    var b=this,t=document.getElementById('code').textContent;
-    navigator.clipboard.writeText(t).then(function(){ b.textContent='Copié'; setTimeout(function(){ b.textContent='Copier'; },1600); });
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click', function(){
+      var t = b.getAttribute('data-code');
+      navigator.clipboard.writeText(t).then(function(){ b.textContent='Copié'; setTimeout(function(){ b.textContent='Copier'; },1600); });
+    });
+  });
   });
 </script>
 </body>
