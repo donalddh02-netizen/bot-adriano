@@ -1,49 +1,53 @@
-// Verification : analyse OpenRouter (vision) + registre
+// Verification des deux captures + registre
 module.exports.config = { maxDuration: 60 };
-const MODELES = ['google/gemini-2.0-flash-exp:free', 'qwen/qwen2.5-vl-72b-instruct:free'];
+const MODELES = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
+
 const PROMPT = [
   "Tu recois deux captures d'un utilisateur inscrit sur 1xBet.",
-  "Image 1 : doit montrer le code promotionnel utilise.",
-  "Image 2 : doit montrer le compte avec son identifiant joueur.",
+  "Capture 1 : doit montrer le code promotionnel utilise.",
+  "Capture 2 : doit montrer le compte avec son identifiant joueur.",
   "Reponds STRICTEMENT en JSON : code_ecran (booleen), code_vu (chaine), id_ecran (booleen), id_vu (chiffres seulement).",
   "Si une image est floue ou ne concerne pas 1xBet, le booleen vaut false. Aucun texte hors JSON."
 ].join(' ');
 
-async function analyser(key, modele, a, b) {
+function imageDe(u) {
+  const s = String(u || '');
+  const i = s.indexOf('base64,');
+  if (i < 0) return null;
+  const mime = (s.slice(5, i).replace(';base64', '') || 'image/jpeg').trim();
+  const data = s.slice(i + 7).replace(/\s/g, '');
+  return data ? { mimeType: mime, data: data } : null;
+}
+
+async function lireCaptures(key, a, b) {
   const ctl = new AbortController();
   const t = setTimeout(function () { ctl.abort(); }, 45000);
   try {
-    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=' + key, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + key,
-        'HTTP-Referer': 'https://bot-adriano.vercel.app',
-        'X-Title': 'Mr Adriano'
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: modele,
-        temperature: 0,
-        max_tokens: 300,
-        messages: [{ role: 'user', content: [
-          { type: 'text', text: PROMPT },
-          { type: 'image_url', image_url: { url: a } },
-          { type: 'image_url', image_url: { url: b } }
-        ] }]
+        contents: [{ parts: [
+          { text: PROMPT },
+          { text: 'Image 1 : capture du code promo.' },
+          { inlineData: a },
+          { text: 'Image 2 : capture du compte avec identifiant.' },
+          { inlineData: b }
+        ] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 500, thinkingConfig: { thinkingBudget: 0 } }
       }),
       signal: ctl.signal
     });
     const j = await r.json();
     clearTimeout(t);
-    if (!r.ok) return { err: modele + ' HTTP ' + r.status + ' ' + String((j && j.error && (j.error.message || j.error)) || '').slice(0, 110) };
-    const txt = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-    if (!txt) return { err: modele + ' reponse vide' };
-    const brut = String(txt);
+    if (!r.ok) return { err: 'HTTP ' + r.status + ' ' + String((j && j.error && j.error.message) || '').slice(0, 140) };
+    const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+    const raw = parts.map(function (p) { return p.text || ''; }).join('');
     let out = null;
-    try { out = JSON.parse(brut); } catch (e) { const m = /\{[\s\S]*\}/.exec(brut); if (m) { try { out = JSON.parse(m[0]); } catch (e2) {} } }
-    return out ? { ai: out } : { err: modele + ' illisible' };
-  } catch (e) { clearTimeout(t); return { err: modele + ' reseau ' + String(e.message || e).slice(0, 70) }; }
+    try { out = JSON.parse(raw); } catch (e) { const m = /\{[\s\S]*\}/.exec(raw); if (m) { try { out = JSON.parse(m[0]); } catch (e2) {} } }
+    return out ? { ai: out } : { err: 'reponse illisible' };
+  } catch (e) { clearTimeout(t); return { err: 'reseau ' + String(e.message || e).slice(0, 90) }; }
 }
 
 module.exports = async function handler(req, res) {
@@ -54,16 +58,14 @@ module.exports = async function handler(req, res) {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   const id = String((b && b.id) || '').replace(/\s/g, '');
   if (!id) { res.status(400).json({ error: 'ID de compte manquant.' }); return; }
-  const a = String((b && b.imageCode) || ''), bb = String((b && b.imageId) || '');
-  const key = process.env.OPENROUTER_API_KEY;
+  const a = imageDe(b && b.imageCode), bb = imageDe(b && b.imageId);
+  const key = process.env.GEMINI_API_KEY;
   let ai = null, aiError = '';
-  if (!key) aiError = 'Cle OpenRouter absente.';
-  else if (a.indexOf('base64,') < 0 || bb.indexOf('base64,') < 0) aiError = 'Il manque une des deux captures.';
+  if (!key) aiError = 'Analyse non configuree.';
+  else if (!a || !bb) aiError = 'Il manque une des deux captures.';
   else {
-    for (let i = 0; i < MODELES.length && !ai; i++) {
-      const r = await analyser(key, MODELES[i], a, bb);
-      if (r.ai) ai = r.ai; else aiError = r.err;
-    }
+    const r = await lireCaptures(key, a, bb);
+    if (r.ai) ai = r.ai; else aiError = r.err;
   }
   const idDigits = id.replace(/\D/g, '');
   const idVu = ai ? String(ai.id_vu || '').replace(/\D/g, '') : '';
@@ -95,5 +97,5 @@ module.exports = async function handler(req, res) {
     else if (k === 'id') message = 'L ID lu ne correspond pas a celui saisi.';
     else message = 'Cet ID n apparait pas encore dans mes inscriptions 1xBet.';
   } else message = aiError || 'Verification incomplete, reessaie.';
-  res.status(200).json({ version: 'or1', verdict, checks, ia_error: ai ? null : aiError, message, record: record || null });
+  res.status(200).json({ version: 'v14', verdict, checks, ia_error: ai ? null : aiError, message, record: record || null });
 };
