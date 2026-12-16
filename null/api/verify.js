@@ -89,5 +89,5 @@ module.exports = async function handler(req, res) {
     else if (k === 'id') message = 'L ID lu ne correspond pas a celui saisi.';
     else message = 'Cet ID n apparait pas encore dans mes inscriptions 1xBet.';
   } else message = aiError || 'Verification incomplete, reessaie.';
-  res.status(200).json({ version: 'v11', verdict, checks, ia_error: ai ? null : aiError, message, record: record ? { code: record.code, date: record.date } : null });
+  res.status(200).json({ version: 'v12', dbg: { code: imgCode ? imgCode.data.length : 0, id: imgId ? imgId.data.length : 0, mime: imgCode ? imgCode.mime : '' }, verdict, checks, ia_error: ai ? null : aiError, message, record: record ? { code: record.code, date: record.date } : null });
 };
