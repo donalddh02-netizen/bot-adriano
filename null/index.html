@@ -250,83 +250,85 @@
     lastCode = code || lastCode;
     var ov=document.createElement('div'); ov.className='ovl';
     ov.innerHTML='<div class="box">'
-      +'<div class="top"><div class="ic">🛡️</div><div><div class="tt">Vérification du compte</div><div class="ss">Étape 1 sur 2 · analyse automatique</div></div><button class="x" type="button">✕</button></div>'
+      +'<div class="top"><div class="ic">🛡️</div><div><div class="tt">Vérification du compte</div><div class="ss">Étape 1 sur 2 · deux captures</div></div><button class="x" type="button">✕</button></div>'
       +'<label>ID de ton compte</label>'
       +'<input type="text" id="accId" placeholder="Ex : 1331268109" inputmode="numeric">'
-      +'<label>Capture d\'inscription</label>'
-      +'<label class="dz" for="capFile"><b class="dzT">Ajouter ma capture d\'inscription</b><span id="dzS">JPG ou PNG</span></label>'
-      +'<input id="capFile" type="file" accept="image/png,image/jpeg" style="display:none">'
-      +'<img id="prev" class="prev" alt="Aperçu de la capture">'
+      +'<label>Capture 1 · le code promo utilisé</label>'
+      +'<label class="dz" for="capCode"><b class="dzT" id="t1">Ajouter la capture du code promo</b><span id="s1">JPG ou PNG</span></label>'
+      +'<input id="capCode" type="file" accept="image/png,image/jpeg" style="display:none">'
+      +'<img id="p1" class="prev" alt="">'
+      +'<label>Capture 2 · ton compte avec l\'ID</label>'
+      +'<label class="dz" for="capId"><b class="dzT" id="t2">Ajouter la capture du compte</b><span id="s2">JPG ou PNG</span></label>'
+      +'<input id="capId" type="file" accept="image/png,image/jpeg" style="display:none">'
+      +'<img id="p2" class="prev" alt="">'
       +'<div class="res" id="vres"></div>'
       +'<div class="err" id="verr"></div>'
-      +'<button class="go" id="vgo">Vérifier ma capture ✨</button>'
+      +'<button class="go" id="vgo">Vérifier mes captures ✨</button>'
       +'</div>';
     document.body.appendChild(ov);
-    var idEl=ov.querySelector('#accId'), fileEl=ov.querySelector('#capFile'),
-        err=ov.querySelector('#verr'), dzT=ov.querySelector('.dzT'), dzS=ov.querySelector('#dzS'),
-        prev=ov.querySelector('#prev'), res=ov.querySelector('#vres'), go=ov.querySelector('#vgo'),
-        dataUrl='';
-    fileEl.addEventListener('change',function(){
-      var f=fileEl.files[0]; if(!f) return;
-      dzT.textContent='Capture ajoutée ✅'; dzS.textContent=f.name; err.textContent='';
-      var r=new FileReader();
-      r.onload=function(){ dataUrl=r.result; prev.src=dataUrl; prev.style.display='block'; };
-      r.readAsDataURL(f);
+    var idEl=ov.querySelector('#accId'), err=ov.querySelector('#verr'),
+        res=ov.querySelector('#vres'), go=ov.querySelector('#vgo'),
+        d1='', d2='';
+    var f1=ov.querySelector('#capCode'), f2=ov.querySelector('#capId');
+    f1.addEventListener('change', function(){
+      var f=f1.files[0]; if(!f) return;
+      ov.querySelector('#t1').textContent='Capture ajoutée ✅'; ov.querySelector('#s1').textContent=f.name;
+      var r=new FileReader(); r.onload=function(){ var p=ov.querySelector('#p1'); p.src=r.result; p.style.display='block'; d1=r.result; };
+      r.readAsDataURL(f); err.textContent='';
+    });
+    f2.addEventListener('change', function(){
+      var f=f2.files[0]; if(!f) return;
+      ov.querySelector('#t2').textContent='Capture ajoutée ✅'; ov.querySelector('#s2').textContent=f.name;
+      var r=new FileReader(); r.onload=function(){ var p=ov.querySelector('#p2'); p.src=r.result; p.style.display='block'; d2=r.result; };
+      r.readAsDataURL(f); err.textContent='';
     });
     function close(){ ov.remove(); }
     ov.querySelector('.x').addEventListener('click',close);
     ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
     go.addEventListener('click',function(){
       var id=(idEl.value||'').replace(/\s/g,'');
-      res.className='res'; res.innerHTML='';
       if(!id){ err.textContent='Entre ton ID de compte.'; return; }
-      if(id.length<5){ err.textContent='Cet ID semble trop court. Vérifie-le.'; return; }
-      if(!dataUrl){ err.textContent='Ajoute ta capture d\'inscription.'; return; }
+      if(id.length<5){ err.textContent='Cet ID semble trop court, vérifie-le.'; return; }
+      if(!d1){ err.textContent='Ajoute la capture 1, celle du code promo.'; return; }
+      if(!d2){ err.textContent='Ajoute la capture 2, celle du compte avec l\'ID.'; return; }
       err.textContent='';
-      go.disabled=true; go.textContent='Analyse de la capture…';
-      res.className='res wait'; res.textContent='L\'IA examine ta capture, patiente quelques secondes…';
+      go.disabled=true; go.textContent='Analyse des deux captures…';
+      res.className='res wait'; res.innerHTML='L\'IA lit les captures et je vérifie ton ID dans mes inscriptions.';
       fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({id:id,code:lastCode,image:dataUrl})})
+        body:JSON.stringify({id:id,code:lastCode,imageCode:d1,imageId:d2})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
       .then(function(o){
-        go.disabled=false; go.textContent='Vérifier ma capture ✨';
+        go.disabled=false; go.textContent='Vérifier mes captures ✨';
         if(!o.ok || o.j.error){
-          res.className='res no';
-          res.textContent=o.j && o.j.error ? o.j.error : 'La vérification est momentanément indisponible. Réessaie dans un instant.';
+          res.className='res no'; res.textContent=(o.j && o.j.error) || 'Vérification indisponible, réessaie.';
           return;
         }
-        var checks = o.j.checks || [];
-        var liste = '';
-        for (var ci=0; ci<checks.length; ci++) {
-          var ck = checks[ci];
-          var ico = ck.ok === true ? '✅' : (ck.ok === false ? '❌' : '⏳');
-          liste += '<div class="chk"><span class="ic2">'+ico+'</span><span>'+ck.label+(ck.note ? ' <i>('+ck.note+')</i>' : '')+'</span></div>';
+        var checks=o.j.checks||[], liste='';
+        for(var ci=0;ci<checks.length;ci++){
+          var ck=checks[ci], ico = ck.ok===true?'✅':(ck.ok===false?'❌':'⏳');
+          liste+='<div class="chk"><span class="ic2">'+ico+'</span><span>'+ck.label+(ck.note?' <i>('+ck.note+')</i>':'')+'</span></div>';
         }
-        if (o.j.verdict === 'valide') {
-          res.className = 'res ok';
-          res.innerHTML = '<b>Compte vérifié ✅</b>' + liste;
-          go.textContent = 'Continuer ➜';
-          go.onclick = function(){ close(); addBub('Mon compte est vérifié ✅ (ID : '+id+')', true);
-            addBub('Parfait ✅ Étape 1 validée.<br><br>2️⃣ Il te reste le <b>premier dépôt</b> sur ton compte 1xBet pour débloquer le bot.', false);
+        if(o.j.verdict==='valide'){
+          res.className='res ok'; res.innerHTML='<b>Compte vérifié ✅</b>'+liste;
+          go.textContent='Continuer ➜';
+          go.onclick=function(){ close(); addBub('Mes captures sont envoyées ✅ (ID : '+id+')',true);
+            addBub('Parfait ✅ Étape 1 validée.<br><br>2️⃣ Il te reste le <b>premier dépôt</b> sur ton compte 1xBet pour débloquer le bot.',false);
             var w=document.createElement('div'); w.className='qr';
             w.innerHTML='<button id="askDepot">Comment faire le dépôt ?</button>';
             convo.appendChild(w);
-            w.querySelector('#askDepot').addEventListener('click', function(){ w.remove(); botReply('depot'); });
+            w.querySelector('#askDepot').addEventListener('click',function(){ w.remove(); botReply('depot'); });
           };
-        } else if (o.j.verdict === 'refuse') {
-          res.className = 'res no';
-          res.innerHTML = '<b>Vérification refusée ❌</b>' + liste + '<div class="why">'+(o.j.message||'')+'</div>';
-          go.textContent = 'Réessayer avec une autre capture';
+        } else if(o.j.verdict==='refuse'){
+          res.className='res no'; res.innerHTML='<b>Vérification refusée ❌</b>'+liste+'<div class="why">'+(o.j.message||'')+'</div>';
+          go.textContent='Réessayer avec d\'autres captures';
         } else {
-          res.className = 'res wait';
-          res.innerHTML = '<b>Vérification incomplète ⏳</b>' + liste + '<div class="why">'+(o.j.message||'')+'</div>';
-          go.textContent = 'Réessayer';
+          res.className='res wait'; res.innerHTML='<b>Vérification incomplète ⏳</b>'+liste+'<div class="why">'+(o.j.message||'')+'</div>';
+          go.textContent='Réessayer';
         }
-        go.disabled = false;
+      })
       .catch(function(){
-        go.disabled=false; go.textContent='Vérifier ma capture ✨';
-        res.className='res no';
-        res.textContent='Connexion impossible. Vérifie ton réseau puis réessaie.';
+        go.disabled=false; go.textContent='Vérifier mes captures ✨';
+        res.className='res no'; res.textContent='Connexion impossible, vérifie ton réseau puis réessaie.';
       });
     });
   }
