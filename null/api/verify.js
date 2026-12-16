@@ -1,6 +1,6 @@
 // Verification etape 1 : deux captures (code promo, ID) + registre
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODELS = [process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'].filter(Boolean);
 
 const PROMPT = [
   "Tu recois deux captures d'ecran d'un utilisateur qui s'est inscrit sur 1xBet.",
@@ -35,30 +35,32 @@ module.exports = async function handler(req, res) {
   else if (!imgCode || !imgId) aiError = 'Il manque une des deux captures.';
   else {
     try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent?key=' + key, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [
-            { text: PROMPT },
-            { text: 'Premiere image : capture du code promo.' },
-            { inline_data: { mime_type: imgCode.mime, data: imgCode.data } },
-            { text: 'Seconde image : capture du compte avec l identifiant.' },
-            { inline_data: { mime_type: imgId.mime, data: imgId.data } }
-          ] }],
-          generationConfig: { temperature: 0, responseMimeType: 'application/json' }
-        })
-      });
-      const data = await r.json();
-      if (!r.ok) aiError = 'Analyse impossible : ' + String((data && data.error && data.error.message) || ('HTTP ' + r.status)).slice(0, 160);
-      else {
+      for (let mi = 0; mi < MODELS.length && !ai; mi++) {
+        const modele = MODELS[mi];
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modele + ':generateContent?key=' + key, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [
+              { text: PROMPT },
+              { text: 'Premiere image : capture du code promo.' },
+              { inline_data: { mime_type: imgCode.mime, data: imgCode.data } },
+              { text: 'Seconde image : capture du compte avec l identifiant.' },
+              { inline_data: { mime_type: imgId.mime, data: imgId.data } }
+            ] }],
+            generationConfig: { temperature: 0 }
+          })
+        });
+        const data = await r.json();
+        if (!r.ok) { aiError = modele + ' : ' + String((data && data.error && data.error.message) || ('HTTP ' + r.status)).slice(0, 140); continue; }
         let raw = '';
         try { raw = data.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''); } catch (e) { raw = ''; }
         try { ai = JSON.parse(raw); } catch (e) {
           const mm = /\{[\s\S]*\}/.exec(raw || '');
           if (mm) { try { ai = JSON.parse(mm[0]); } catch (e2) { ai = null; } }
         }
-        if (!ai) aiError = "L'analyse n'a rien renvoye de lisible.";
+        if (ai) aiError = '';
+        else aiError = modele + ' : reponse illisible';
       }
     } catch (e) { aiError = "Le service d'analyse ne repond pas."; }
   }
