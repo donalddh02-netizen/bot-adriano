@@ -89,6 +89,11 @@
   @media(min-width:520px){
     .phone{height:calc(100dvh - 24px);margin:12px auto;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
   }
+
+  .chk{display:flex;gap:8px;align-items:flex-start;margin-top:7px;font-size:12.5px;line-height:1.45}
+  .chk .ic2{flex:0 0 auto}
+  .chk i{color:#a1a1aa;font-style:normal;font-size:11.5px}
+  .why{margin-top:10px;font-size:12.5px;line-height:1.5;opacity:.95}
 </style>
 </head>
 <body>
@@ -290,28 +295,34 @@
           res.textContent=o.j && o.j.error ? o.j.error : 'La vérification est momentanément indisponible. Réessaie dans un instant.';
           return;
         }
-        var v=o.j.verdict, txt=o.j.message||'';
-        if(v==='valide'){
-          res.className='res ok';
-          res.innerHTML='✅ Compte vérifié. '+(txt||'Ta capture correspond bien à une inscription 1xBet terminée.');
-          go.textContent='Continuer ➜';
-          go.onclick=function(){ close(); addBub('Mon compte est vérifié ✅ (ID : '+id+')',true);
-            addBub('Parfait ✅ Étape 1 validée.<br><br>2️⃣ Il te reste le <b>premier dépôt</b> sur ton compte 1xBet pour débloquer le bot.',false);
+        var checks = o.j.checks || [];
+        var liste = '';
+        for (var ci=0; ci<checks.length; ci++) {
+          var ck = checks[ci];
+          var ico = ck.ok === true ? '✅' : (ck.ok === false ? '❌' : '⏳');
+          liste += '<div class="chk"><span class="ic2">'+ico+'</span><span>'+ck.label+(ck.note ? ' <i>('+ck.note+')</i>' : '')+'</span></div>';
+        }
+        if (o.j.verdict === 'valide') {
+          res.className = 'res ok';
+          res.innerHTML = '<b>Compte vérifié ✅</b>' + liste;
+          go.textContent = 'Continuer ➜';
+          go.onclick = function(){ close(); addBub('Mon compte est vérifié ✅ (ID : '+id+')', true);
+            addBub('Parfait ✅ Étape 1 validée.<br><br>2️⃣ Il te reste le <b>premier dépôt</b> sur ton compte 1xBet pour débloquer le bot.', false);
             var w=document.createElement('div'); w.className='qr';
             w.innerHTML='<button id="askDepot">Comment faire le dépôt ?</button>';
             convo.appendChild(w);
-            w.querySelector('#askDepot').addEventListener('click',function(){ w.remove(); botReply('depot'); });
+            w.querySelector('#askDepot').addEventListener('click', function(){ w.remove(); botReply('depot'); });
           };
-        } else if(v==='refuse'){
-          res.className='res no';
-          res.innerHTML='❌ Capture refusée. '+(txt||'On ne voit pas une inscription 1xBet terminée sur cette image.');
-          go.textContent='Réessayer avec une autre capture';
+        } else if (o.j.verdict === 'refuse') {
+          res.className = 'res no';
+          res.innerHTML = '<b>Vérification refusée ❌</b>' + liste + '<div class="why">'+(o.j.message||'')+'</div>';
+          go.textContent = 'Réessayer avec une autre capture';
         } else {
-          res.className='res wait';
-          res.innerHTML='🤔 Vérification impossible à conclure. '+(txt||'La capture est floue ou incomplète. Renvoie une capture plus nette.');
-          go.textContent='Réessayer';
+          res.className = 'res wait';
+          res.innerHTML = '<b>Vérification incomplète ⏳</b>' + liste + '<div class="why">'+(o.j.message||'')+'</div>';
+          go.textContent = 'Réessayer';
         }
-      })
+        go.disabled = false;
       .catch(function(){
         go.disabled=false; go.textContent='Vérifier ma capture ✨';
         res.className='res no';
