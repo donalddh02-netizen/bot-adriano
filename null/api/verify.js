@@ -1,6 +1,6 @@
 // Verification des deux captures + registre
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
-const MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+const MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 async function appelGemini(key, payload, ms) {
   for (let i = 0; i < MODELS.length; i++) {
     const ctl = new AbortController();
@@ -27,6 +27,8 @@ const PROMPT = [
   "Si une image est floue ou ne concerne pas 1xBet, le booleen correspondant est false. Aucun texte hors JSON."
 ].join(' ');
 
+module.exports.config = { maxDuration: 30 };
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -51,7 +53,7 @@ module.exports = async function handler(req, res) {
         { inline_data: { mime_type: imgId.mime, data: imgId.data } }
       ] }],
       generationConfig: { temperature: 0 }
-    }, 4500);
+    }, 9000);
     if (!data) aiError = 'Analyse indisponible pour le moment.';
     else {
       let raw = '';
