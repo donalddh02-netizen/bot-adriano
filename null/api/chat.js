@@ -1,5 +1,5 @@
 // Reponses libres du chat avec les informations de Mr Adriano
-const MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+const MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 async function appelGemini(key, payload, ms) {
   for (let i = 0; i < MODELS.length; i++) {
     const ctl = new AbortController();
@@ -32,6 +32,8 @@ const INFOS = [
   "1 a 3 phrases maximum."
 ].join(' ');
 
+module.exports.config = { maxDuration: 30 };
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -49,8 +51,8 @@ module.exports = async function handler(req, res) {
   const data = await appelGemini(key, {
     systemInstruction: { parts: [{ text: INFOS }] },
     contents: contents,
-    generationConfig: { temperature: 0.6, maxOutputTokens: 200 }
-  }, 5000);
+    generationConfig: { temperature: 0.6, maxOutputTokens: 160 }
+  }, 8000);
   let txt = '';
   try { txt = data.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('').trim(); } catch (e) { txt = ''; }
   res.status(200).json({ reply: txt || null, error: txt ? null : 'indisponible' });
