@@ -1,6 +1,6 @@
 // Verification etape 1 : deux captures (code promo, ID) + registre
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
-const MODELS = [process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'].filter(Boolean);
+const MODELS = [].concat(process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : [], ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-pro']);
 
 const PROMPT = [
   "Tu recois deux captures d'ecran d'un utilisateur qui s'est inscrit sur 1xBet.",
