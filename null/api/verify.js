@@ -22,7 +22,7 @@ function imageDe(u) {
 
 async function lireCaptures(key, a, b) {
   const ctl = new AbortController();
-  const t = setTimeout(function () { ctl.abort(); }, 25000);
+  const t = setTimeout(function () { ctl.abort(); }, 45000);
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=' + key, {
       method: 'POST',
@@ -35,7 +35,7 @@ async function lireCaptures(key, a, b) {
           { text: 'Image 2 : capture du compte avec identifiant.' },
           { inlineData: b }
         ] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 500 }
+        generationConfig: { temperature: 0, maxOutputTokens: 500, thinkingConfig: { thinkingBudget: 0 } }
       }),
       signal: ctl.signal
     });
@@ -97,5 +97,5 @@ module.exports = async function handler(req, res) {
     else if (k === 'id') message = 'L ID lu ne correspond pas a celui saisi.';
     else message = 'Cet ID n apparait pas encore dans mes inscriptions 1xBet.';
   } else message = aiError || 'Verification incomplete, reessaie.';
-  res.status(200).json({ version: 'v13', verdict, checks, ia_error: ai ? null : aiError, message, record: record || null });
+  res.status(200).json({ version: 'v14', verdict, checks, ia_error: ai ? null : aiError, message, record: record || null });
 };
