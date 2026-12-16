@@ -54,6 +54,21 @@
   .qr{display:flex;gap:9px;flex-wrap:wrap}
   .qr button{flex:1;min-width:150px;background:transparent;border:1px solid #4a3a10;color:var(--gold);border-radius:12px;padding:11px 12px;font-size:13px;font-weight:600;cursor:pointer}
   .bub .code{margin:9px 0 4px}
+
+  .ovl{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
+  .ovl .box{width:100%;max-width:420px;background:#14110a;border:1px solid #4a3a10;border-radius:20px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .ovl .top{display:flex;align-items:flex-start;gap:11px;margin-bottom:14px}
+  .ovl .ic{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:18px;color:#100b00}
+  .ovl .tt{font-size:15.5px;font-weight:700}
+  .ovl .ss{font-size:12px;color:var(--muted);margin-top:2px}
+  .ovl .x{margin-left:auto;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer}
+  .ovl label{display:block;font-size:12px;color:#c9a24a;margin:12px 0 6px}
+  .ovl input[type=text]{width:100%;background:#0e0e12;border:1px solid #33333d;border-radius:11px;padding:12px 13px;color:var(--text);font-size:14px}
+  .ovl .dz{display:block;border:1px dashed #4a3a10;border-radius:14px;padding:20px 12px;text-align:center;cursor:pointer;background:#100e08}
+  .ovl .dz b{display:block;font-size:13.5px;color:var(--gold);margin-bottom:4px}
+  .ovl .dz span{font-size:11.5px;color:var(--muted)}
+  .ovl .err{color:#ff8a8a;font-size:12px;margin-top:9px;min-height:15px}
+  .ovl .go{width:100%;margin-top:6px;border:none;border-radius:12px;padding:14px;font-weight:700;font-size:15px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#100b00;cursor:pointer}
 </style>
 </head>
 <body>
@@ -203,6 +218,41 @@
     });
   }
 
+  function openVerify(code){
+    var ov=document.createElement('div'); ov.className='ovl';
+    ov.innerHTML='<div class="box">'
+      +'<div class="top"><div class="ic">🛡️</div><div><div class="tt">Vérification du compte</div><div class="ss">Étape 1 sur 2</div></div><button class="x" type="button">✕</button></div>'
+      +'<label>ID de ton compte</label>'
+      +'<input type="text" id="accId" placeholder="Ex : 1331268109" inputmode="numeric">'
+      +'<label>Capture d\'inscription</label>'
+      +'<label class="dz" for="capFile"><b class="dzT">Ajouter ma capture d\'inscription</b><span id="dzS">JPG ou PNG</span></label>'
+      +'<input id="capFile" type="file" accept="image/png,image/jpeg" style="display:none">'
+      +'<div class="err" id="verr"></div>'
+      +'<button class="go" id="vgo">Vérifier ma capture ✨</button>'
+      +'</div>';
+    document.body.appendChild(ov);
+    var idEl=ov.querySelector('#accId'), fileEl=ov.querySelector('#capFile'),
+        err=ov.querySelector('#verr'), dzT=ov.querySelector('.dzT'), dzS=ov.querySelector('#dzS');
+    fileEl.addEventListener('change',function(){
+      var f=fileEl.files[0]; if(!f) return;
+      dzT.textContent='Capture ajoutée ✅'; dzS.textContent=f.name; err.textContent='';
+    });
+    function close(){ ov.remove(); }
+    ov.querySelector('.x').addEventListener('click',close);
+    ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+    ov.querySelector('#vgo').addEventListener('click',function(){
+      var id=(idEl.value||'').replace(/\s/g,'');
+      if(!id){ err.textContent='Entre ton ID de compte.'; return; }
+      if(!fileEl.files[0]){ err.textContent='Ajoute ta capture d\'inscription.'; return; }
+      close();
+      addBub('C\'est fait ✅ Mon ID : '+id,true);
+      addBub('Merci ✅ Ton ID est bien noté. Pour finaliser la vérification, envoie ta capture d\'inscription sur mon bot Telegram :',false);
+      var w=document.createElement('div'); w.className='qr';
+      w.innerHTML='<a class="btn gold" style="flex:1" href="https://t.me/mr_adriano02_bot" target="_blank" rel="noopener">Ouvrir mon bot</a>';
+      convo.appendChild(w);
+    });
+  }
+
   function askCode(){
     addBub('Parfait ! Quel code promo veux-tu utiliser ? Choisis-en un :',false);
     var w=document.createElement('div'); w.className='qr';
@@ -235,8 +285,7 @@
     w.innerHTML='<button id="doneSignup">J\'ai terminé mon inscription</button>';
     convo.appendChild(w);
     w.querySelector('#doneSignup').addEventListener('click',function(){
-      addBub('J\'ai terminé mon inscription',true); w.remove();
-      addBub('Parfait ✅ Envoie-moi maintenant ta capture d\'écran de l\'inscription pour que je vérifie ton compte.',false);
+      addBub('C\'est fait ✅',true); w.remove(); openVerify(code);
     });
   }
 
