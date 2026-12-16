@@ -293,8 +293,9 @@
       if(!d1){ err.textContent='Ajoute la capture 1, celle du code promo.'; return; }
       if(!d2){ err.textContent='Ajoute la capture 2, celle du compte avec l\'ID.'; return; }
       err.textContent='';
-      go.disabled=true; go.textContent='Analyse des deux captures…';
-      res.className='res wait'; res.innerHTML='L\'IA lit les captures et je vérifie ton ID dans mes inscriptions.';
+      go.disabled=true; go.textContent='Analyse en cours…';
+      res.className='res wait';
+      res.innerHTML='<b>Analyse en cours…</b><div class="chk"><span class="ic2">⏳</span><span>Capture 1 : code promo sur 1xBet</span></div><div class="chk"><span class="ic2">⏳</span><span>Code promo lisible</span></div><div class="chk"><span class="ic2">⏳</span><span>Capture 2 : compte et ID sur 1xBet</span></div><div class="chk"><span class="ic2">⏳</span><span>ID identique à celui saisi</span></div><div class="chk"><span class="ic2">⏳</span><span>ID présent dans mes inscriptions</span></div>';
       fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({id:id,code:lastCode,imageCode:d1,imageId:d2})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
