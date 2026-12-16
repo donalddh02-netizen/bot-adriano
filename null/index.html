@@ -194,14 +194,49 @@
           convo.appendChild(w2);
           w2.querySelector('button').addEventListener('click',function(){
             addBub('1XBET',true); w2.remove();
-            addBub('Parfait ✅ Inscris-toi sur 1XBET avec le code promo ci-dessous, puis fais un premier dépôt de 600 FCFA minimum. Je t\'explique en 3 étapes.',false);
-            i=0; render();
+            askCode();
           });
           return;
         }
-        addBub('Parfait ✅ Inscris-toi sur '+p+' avec le code promo ci-dessous, puis fais un premier dépôt de 600 FCFA minimum. Je t\'explique en 3 étapes.',false);
-        i=0; render();
+        askCode();
       });
+    });
+  }
+
+  function askCode(){
+    addBub('Parfait ! Quel code promo veux-tu utiliser ? Choisis-en un :',false);
+    var w=document.createElement('div'); w.className='qr';
+    w.innerHTML='<button data-c="1x_6463680">1x_6463680</button><button data-c="1x_6463683">1x_6463683</button>';
+    convo.appendChild(w);
+    w.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click',function(){
+        var code=b.getAttribute('data-c');
+        addBub(code,true); w.remove(); showSignup(code);
+      });
+    });
+  }
+
+  function showSignup(code){
+    var link='https://reffpa.com/L?tag=d_6503297m_64309c_&site=6503297&ad=64309&r=registration';
+    var html='Parfait ! Tu as choisi 1xBet.<br><br>'
+      +'👉 Utilise le lien d\'inscription 1xBet affiché sur la page pour créer ton compte.<br><br>'
+      +'Lors de ton inscription :'
+      +'<div style="margin:10px 0"><a class="btn gold" href="'+link+'" target="_blank" rel="noopener">Ouvrir le lien 1xBet</a></div>'
+      +'• Remplis le formulaire avec tes informations.<br>'
+      +'• Entre le code promo <b>'+code+'</b> dans le champ proposé.'
+      +'<div class="code"><span>'+code+'</span><button class="cp2" data-c="'+code+'">Copier</button></div>'
+      +'• Vérifie que le code <b>'+code+'</b> est bien appliqué.<br>'
+      +'• Fais d\'abord une capture d\'écran.<br>'
+      +'• Valide ton inscription.<br><br>'
+      +'Après validation, reviens ici pour connaître la suite des étapes.<br><br>'
+      +'📸 Pendant l\'inscription, conserve une capture pour la vérification.';
+    var b=addBub(html,false); bindCopy(b);
+    var w=document.createElement('div'); w.className='qr';
+    w.innerHTML='<button id="doneSignup">J\'ai terminé mon inscription</button>';
+    convo.appendChild(w);
+    w.querySelector('#doneSignup').addEventListener('click',function(){
+      addBub('J\'ai terminé mon inscription',true); w.remove();
+      addBub('Parfait ✅ Envoie-moi maintenant ta capture d\'écran de l\'inscription pour que je vérifie ton compte.',false);
     });
   }
 
