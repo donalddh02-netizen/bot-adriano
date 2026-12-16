@@ -272,17 +272,40 @@
         res=ov.querySelector('#vres'), go=ov.querySelector('#vgo'),
         d1='', d2='';
     var f1=ov.querySelector('#capCode'), f2=ov.querySelector('#capId');
+    function reduire(f, maxCote, qualite){
+      return new Promise(function(resolve, reject){
+        var lecteur = new FileReader();
+        lecteur.onload = function(){
+          var img = new Image();
+          img.onload = function(){
+            var w = img.width, hh = img.height, echelle = Math.min(1, maxCote / Math.max(w, hh));
+            var c = document.createElement('canvas');
+            c.width = Math.round(w * echelle); c.height = Math.round(hh * echelle);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', qualite));
+          };
+          img.onerror = reject;
+          img.src = lecteur.result;
+        };
+        lecteur.onerror = reject;
+        lecteur.readAsDataURL(f);
+      });
+    }
     f1.addEventListener('change', function(){
       var f=f1.files[0]; if(!f) return;
       ov.querySelector('#t1').textContent='Capture ajoutée ✅'; ov.querySelector('#s1').textContent=f.name;
-      var r=new FileReader(); r.onload=function(){ var p=ov.querySelector('#p1'); p.src=r.result; p.style.display='block'; d1=r.result; };
-      r.readAsDataURL(f); err.textContent='';
+      err.textContent='';
+      reduire(f, 1100, 0.8).then(function(url){
+        var p=ov.querySelector('#p1'); p.src=url; p.style.display='block'; d1=url;
+      }).catch(function(){ err.textContent='Cette image ne peut pas être lue.'; });
     });
     f2.addEventListener('change', function(){
       var f=f2.files[0]; if(!f) return;
       ov.querySelector('#t2').textContent='Capture ajoutée ✅'; ov.querySelector('#s2').textContent=f.name;
-      var r=new FileReader(); r.onload=function(){ var p=ov.querySelector('#p2'); p.src=r.result; p.style.display='block'; d2=r.result; };
-      r.readAsDataURL(f); err.textContent='';
+      err.textContent='';
+      reduire(f, 1100, 0.8).then(function(url){
+        var p=ov.querySelector('#p2'); p.src=url; p.style.display='block'; d2=url;
+      }).catch(function(){ err.textContent='Cette image ne peut pas être lue.'; });
     });
     function close(){ ov.remove(); }
     ov.querySelector('.x').addEventListener('click',close);
