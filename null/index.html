@@ -94,6 +94,7 @@
   .chk .ic2{flex:0 0 auto}
   .chk i{color:#a1a1aa;font-style:normal;font-size:11.5px}
   .why{margin-top:10px;font-size:12.5px;line-height:1.5;opacity:.95}
+  .dots{opacity:.7;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -333,7 +334,7 @@
     });
   }
 
-  function botReply(q){
+  function botReplyScript(q){
     var t=(q||'').toLowerCase();
     if(/afropari/.test(t)){
       addBub('AFROPARI est en cours de partenariat pour l\'instant 🙏<br><br>En attendant, je te conseille <b>1XBET</b>, qui est déjà partenaire officiel.',false);
@@ -362,6 +363,24 @@
     } else {
       addBub('Je n\'ai pas bien compris 🤔 Tu peux me dire :<br>• « 1XBET » pour t\'inscrire<br>• « code promo » pour choisir ton code<br>• « vérifier » pour valider ton compte',false);
     }
+  }
+
+  var chatLog = [];
+  function botReply(q){
+    var t = (q || '').toLowerCase();
+    chatLog.push({ role: 'user', text: q });
+    var guide = /afropari|1xbet|1x\b|xbet|code|promo|depot|dépôt|deposer|déposer|paiement|recharge|verifi|vérifi|capture|inscription|bonjour|salut|bonsoir|hello|merci|bot/;
+    if (guide.test(t)) { botReplyScript(q); return; }
+    var b = addBub('<span class="dots">…</span>', false);
+    fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: q, history: chatLog.slice(-7, -1) }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.reply) { b.innerHTML = String(j.reply).replace(/\n/g, '<br>'); chatLog.push({ role: 'bot', text: j.reply }); }
+        else { b.remove(); botReplyScript(q); }
+        b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      })
+      .catch(function () { b.remove(); botReplyScript(q); });
   }
 
   function askCode(){
