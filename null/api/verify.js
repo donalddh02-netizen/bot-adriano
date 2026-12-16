@@ -1,47 +1,51 @@
-// Verification en 4 etapes : capture, code promo, ID, registre
+// Verification etape 1 : deux captures (code promo, ID) + registre
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 const PROMPT = [
-  "Tu analyses une capture d'ecran envoyee par un utilisateur qui dit s'etre inscrit sur 1xBet.",
-  "Reponds STRICTEMENT en JSON avec ces cles :",
-  "ecran (booleen : l'image montre-t-elle bien une interface 1xBet, compte, inscription ou confirmation),",
-  "code (booleen : un code promotionnel est-il visible sur la capture),",
-  "code_vu (chaine : le code promo lisible, ou vide),",
-  "id_vu (chaine : le numero de compte ou identifiant joueur visible, chiffres seulement, ou vide).",
-  "Si l'image n'est pas une capture, est floue, ne concerne pas 1xBet, ou ne montre qu'une page d'accueil sans compte : ecran=false.",
-  "Aucun texte hors JSON."
+  "Tu recois deux captures d'ecran d'un utilisateur qui s'est inscrit sur 1xBet.",
+  "La premiere doit montrer le code promotionnel utilise ; la seconde doit montrer le compte avec son numero d'identifiant joueur.",
+  "Reponds STRICTEMENT en JSON avec :",
+  "code_ecran (booleen : la premiere image est bien une interface 1xBet avec un code promo visible),",
+  "code_vu (chaine : le code promo lisible, sinon vide),",
+  "id_ecran (booleen : la seconde image est bien une interface 1xBet montrant un identifiant de compte),",
+  "id_vu (chaine : l'identifiant joueur lisible, chiffres seulement, sinon vide).",
+  "Si une image est floue, n'est pas une capture, ou ne concerne pas 1xBet : le booleen correspondant est false. Aucun texte hors JSON."
 ].join(' ');
 
-function send(res, code, body) {
-  res.setHeader('Cache-Control', 'no-store');
-  res.status(code).json(body);
+function base64Of(dataUrl) {
+  const m = /^data:([^;]+);base64,(.+)$/i.exec(dataUrl || '');
+  return m ? { mime: m[1], data: m[2] } : null;
 }
 
 module.exports = async function handler(req, res) {
-  if (req.method !== 'POST') return send(res, 405, { error: 'Methode non autorisee.' });
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') { res.status(405).json({ error: 'Methode non autorisee.' }); return; }
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
-  const image = (body && body.image) || '';
   const id = String((body && body.id) || '').replace(/\s/g, '');
-  const code = String((body && body.code) || '');
-  if (!id) return send(res, 400, { error: 'ID de compte manquant.' });
+  const imgCode = base64Of(body && body.imageCode);
+  const imgId = base64Of(body && body.imageId);
+  if (!id) { res.status(400).json({ error: 'ID de compte manquant.' }); return; }
 
   const checks = [];
-
-  // 1 a 3 : lecture de la capture par l'IA
   let ai = null, aiError = '';
   const key = process.env.GEMINI_API_KEY;
-  const m = /^data:([^;]+);base64,(.+)$/i.exec(image);
   if (!key) aiError = "L'analyse d'image n'est pas encore activee.";
-  else if (!m) aiError = 'Capture manquante ou illisible.';
+  else if (!imgCode || !imgId) aiError = 'Il manque une des deux captures.';
   else {
     try {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent?key=' + key, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: m[1], data: m[2] } }] }],
+          contents: [{ parts: [
+            { text: PROMPT },
+            { text: 'Premiere image : capture du code promo.' },
+            { inline_data: { mime_type: imgCode.mime, data: imgCode.data } },
+            { text: 'Seconde image : capture du compte avec l identifiant.' },
+            { inline_data: { mime_type: imgId.mime, data: imgId.data } }
+          ] }],
           generationConfig: { temperature: 0, responseMimeType: 'application/json' }
         })
       });
@@ -63,13 +67,11 @@ module.exports = async function handler(req, res) {
   const idVu = ai ? String(ai.id_vu || '').replace(/\D/g, '') : '';
   const codeVu = ai ? String(ai.code_vu || '').trim() : '';
 
-  checks.push({ key: 'capture', label: 'Capture 1xBet reconnue', ok: ai ? !!ai.ecran : null });
-  checks.push({ key: 'code', label: 'Code promo visible sur la capture', ok: ai ? !!ai.code : null,
-    note: codeVu ? ('Code lu : ' + codeVu) : (ai && !ai.code ? 'Aucun code lisible' : '') });
-  checks.push({ key: 'id', label: 'ID visible et identique', ok: ai ? (!!idVu && idDigits.length > 0 && idVu.indexOf(idDigits) >= 0) : null,
-    note: idVu ? ('ID lu : ' + idVu) : '' });
+  checks.push({ key: 'ecran_code', label: 'Capture 1 : code promo sur 1xBet', ok: ai ? !!ai.code_ecran : null });
+  checks.push({ key: 'code', label: 'Code promo lisible', ok: ai ? !!ai.code_ecran && !!codeVu : null, note: codeVu ? ('lu : ' + codeVu) : '' });
+  checks.push({ key: 'ecran_id', label: 'Capture 2 : compte et ID sur 1xBet', ok: ai ? !!ai.id_ecran : null });
+  checks.push({ key: 'id', label: 'ID identique a celui saisi', ok: ai ? (!!idVu && idDigits.length > 0 && idVu.indexOf(idDigits) >= 0) : null, note: idVu ? ('lu : ' + idVu) : '' });
 
-  // 4 : le registre des inscriptions
   let found = false, record = null;
   try {
     const rr = await fetch(REGISTRY + encodeURIComponent(id), { headers: { 'cache-control': 'no-cache' } });
@@ -80,18 +82,19 @@ module.exports = async function handler(req, res) {
   const failed = checks.filter(function (c) { return c.ok === false; });
   const pending = checks.filter(function (c) { return c.ok === null; });
   let verdict = 'incertain';
-  if (failed.length === 0 && pending.length === 0) verdict = 'valide';
-  else if (failed.length > 0) verdict = 'refuse';
+  if (!failed.length && !pending.length) verdict = 'valide';
+  else if (failed.length) verdict = 'refuse';
 
   let message = '';
-  if (verdict === 'valide') message = 'Compte verifie : capture, code promo et ID concordent.';
+  if (verdict === 'valide') message = 'Compte verifie : code promo, ID et registre concordent.';
   else if (failed.length) {
-    const f = failed[0];
-    if (f.key === 'capture') message = "L'image ne montre pas un compte 1xBet : renvoie une capture de ton compte apres inscription.";
-    else if (f.key === 'code') message = "Le code promo n'apparait pas sur la capture : renvoie une capture ou le code choisi est visible.";
-    else if (f.key === 'id') message = "L'ID de ton compte n'est pas lisible ou ne correspond pas a celui saisi.";
-    else message = "Cet ID n'apparait pas encore dans mes inscriptions 1xBet. Verifie le code promo utilise, ou attends quelques minutes.";
-  } else message = aiError || "Verification incomplete, reessaie dans un instant.";
+    const k = failed[0].key;
+    if (k === 'ecran_code') message = "La premiere capture ne montre pas 1xBet avec le code promo : renvoie-la.";
+    else if (k === 'code') message = "Le code promo n'est pas lisible sur la premiere capture.";
+    else if (k === 'ecran_id') message = "La seconde capture ne montre pas ton compte 1xBet avec l'ID.";
+    else if (k === 'id') message = "L'ID lu sur la capture ne correspond pas a celui que tu as saisi.";
+    else message = "Cet ID n'apparait pas encore dans mes inscriptions 1xBet. Verifie le code promo, ou attends quelques minutes.";
+  } else message = aiError || 'Verification incomplete, reessaie.';
 
-  send(res, 200, { verdict, checks, message, source: 'registre+ia', record: record ? { code: record.code, date: record.date } : null });
+  res.status(200).json({ verdict, checks, message, record: record ? { code: record.code, date: record.date } : null });
 };
