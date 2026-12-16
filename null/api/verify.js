@@ -50,7 +50,7 @@ module.exports = async function handler(req, res) {
         })
       });
       const data = await r.json();
-      if (!r.ok) aiError = 'Analyse impossible pour le moment.';
+      if (!r.ok) aiError = 'Analyse impossible : ' + String((data && data.error && data.error.message) || ('HTTP ' + r.status)).slice(0, 160);
       else {
         let raw = '';
         try { raw = data.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''); } catch (e) { raw = ''; }
@@ -96,5 +96,5 @@ module.exports = async function handler(req, res) {
     else message = "Cet ID n'apparait pas encore dans mes inscriptions 1xBet. Verifie le code promo, ou attends quelques minutes.";
   } else message = aiError || 'Verification incomplete, reessaie.';
 
-  res.status(200).json({ verdict, checks, message, ia_error: ai ? null : aiError, record: record ? { code: record.code, date: record.date } : null });
+  res.status(200).json({ verdict, checks, message, record: record ? { code: record.code, date: record.date } : null });
 };
