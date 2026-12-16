@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Mise à jour — Mr Adriano</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0b0f;color:#f5f3ef;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;justify-content:center}
+  .bx{text-align:center;padding:26px;max-width:340px}
+  .ic{width:58px;height:58px;border-radius:50%;border:2px solid #f5b301;color:#f5b301;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px;animation:sp 1.1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  h1{font-size:17px;margin:0 0 8px}
+  p{font-size:13.5px;line-height:1.5;color:#a1a1aa;margin:0}
+</style>
+</head>
+<body>
+<div class="bx">
+  <div class="ic">↻</div>
+  <h1>Mise à jour en cours</h1>
+  <p id="msg">Nettoyage de l'ancienne version…</p>
+</div>
+<script>
+(function () {
+  var msg = document.getElementById('msg');
+  function fin() {
+    msg.textContent = 'Ouverture de la dernière version…';
+    location.replace('/?v=' + Date.now());
+  }
+  var taches = [];
+  if ('serviceWorker' in navigator) {
+    taches.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+      return Promise.all(rs.map(function (r) { return r.unregister(); }));
+    }).catch(function () {}));
+  }
+  if (window.caches && caches.keys) {
+    taches.push(caches.keys().then(function (ks) {
+      return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+    }).catch(function () {}));
+  }
+  if (taches.length) {
+    msg.textContent = 'Suppression du cache de l\'application…';
+    Promise.all(taches).then(fin, fin);
+    setTimeout(fin, 1800);
+  } else {
+    fin();
+  }
+})();
+</script>
+</body>
+</html>
