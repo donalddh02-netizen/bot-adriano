@@ -1,6 +1,6 @@
 // Verification des deux captures + registre
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
-const MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+const MODELS = ['gemini-3.5-flash', 'gemini-flash-latest'];
 async function appelGemini(key, payload, ms) {
   for (let i = 0; i < MODELS.length; i++) {
     const ctl = new AbortController();
@@ -12,9 +12,9 @@ async function appelGemini(key, payload, ms) {
       });
       const data = await r.json();
       clearTimeout(t);
-      if (!r.ok) { global.__lastErr = MODELS[i] + ' ' + r.status + ' ' + String((data && data.error && data.error.message) || '').slice(0, 120); continue; }
+      if (!r.ok) { global.__err = MODELS[i] + ' ' + r.status + ' ' + String((data && data.error && data.error.message) || '').slice(0, 110); continue; }
       return data;
-    } catch (e) { clearTimeout(t); global.__lastErr = MODELS[i] + ' ' + String(e.message || e); }
+    } catch (e) { clearTimeout(t); }
   }
   return null;
 }
@@ -26,8 +26,6 @@ const PROMPT = [
   "Reponds STRICTEMENT en JSON : code_ecran (booleen), code_vu (chaine), id_ecran (booleen), id_vu (chiffres seulement).",
   "Si une image est floue ou ne concerne pas 1xBet, le booleen correspondant est false. Aucun texte hors JSON."
 ].join(' ');
-
-module.exports.config = { maxDuration: 30 };
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -53,8 +51,8 @@ module.exports = async function handler(req, res) {
         { inline_data: { mime_type: imgId.mime, data: imgId.data } }
       ] }],
       generationConfig: { temperature: 0 }
-    }, 9000);
-    if (!data) aiError = 'Analyse : ' + (global.__lastErr || 'indisponible');
+    }, 4500);
+    if (!data) aiError = 'Analyse : ' + (global.__err || 'indisponible');
     else {
       let raw = '';
       try { raw = data.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''); } catch (e) { raw = ''; }
