@@ -169,11 +169,27 @@
     qr.innerHTML='<button id="qrYes">Oui, guide-moi</button><button id="qrNo">Non merci</button>';
     convo.appendChild(qr);
     qr.querySelector('#qrYes').addEventListener('click',function(){
-      addBub('Oui, guide-moi étape par étape',true); qr.remove(); i=0; render();
+      addBub('Oui, guide-moi étape par étape',true); qr.remove(); askPlatform();
     });
     qr.querySelector('#qrNo').addEventListener('click',function(){
       addBub('Non merci',true); qr.remove();
       addBub('Pas de souci 🙏 Quand tu veux, écris-moi ici et je te guide.',false);
+    });
+  }
+
+  function askPlatform(){
+    addBub('Parfait 👌 On va faire ça étape par étape.<br><br>1️⃣ Choisis d\'abord une plateforme partenaire :',false);
+    var w=document.createElement('div'); w.className='qr';
+    w.innerHTML='<button data-p="1XBET">1XBET</button><button data-p="AFROPARI">AFROPARI</button>';
+    convo.appendChild(w);
+    addBub('Tu peux simplement m\'écrire le nom de la plateforme que tu veux utiliser.<br><br>Par exemple : 1XBET',false);
+    w.querySelectorAll('button').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var p=btn.getAttribute('data-p');
+        addBub(p,true); w.remove();
+        addBub('Parfait ✅ Inscris-toi sur '+p+' avec le code promo ci-dessous, puis fais un premier dépôt de 600 FCFA minimum. Je t\'explique en 3 étapes.',false);
+        i=0; render();
+      });
     });
   }
 
