@@ -1,6 +1,7 @@
 // Analyse d'une capture d'inscription 1xBet par IA (Gemini vision)
 // Nécessite la variable d'environnement GEMINI_API_KEY sur Vercel.
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
 
 const PROMPT = [
   "Tu vérifies une capture d'écran envoyée par un utilisateur qui dit s'être inscrit sur 1xBet.",
@@ -16,9 +17,21 @@ module.exports = async function handler(req, res) {
     res.status(405).json({ error: 'Méthode non autorisée.' });
     return;
   }
+  // 1) Le registre des inscriptions envoyees par le postback 1xBet
+  try {
+    const r = await fetch(REGISTRY + encodeURIComponent(id), { headers: { 'cache-control': 'no-cache' } });
+    if (r.ok) {
+      const j = await r.json();
+      if (j && j.found) {
+        res.status(200).json({ verdict: 'valide', source: 'registre', message: 'Ton ID figure bien dans mes inscriptions 1xBet, avec le code ' + ((j.record && j.record.code) || 'partenaire') + '.' });
+        return;
+      }
+    }
+  } catch (e) {}
+
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
-    res.status(503).json({ error: "La vérification automatique n'est pas encore activée sur le site." });
+    res.status(200).json({ verdict: 'incertain', message: "Ton ID n'est pas encore dans ma liste d'inscriptions. Vérifie le code promo, ou réessaie dans quelques minutes." });
     return;
   }
   let body = req.body;
@@ -47,8 +60,7 @@ module.exports = async function handler(req, res) {
     });
     const data = await r.json();
     if (!r.ok) {
-      const msg = (data && data.error && data.error.message) || 'Erreur du service d\'analyse.';
-      res.status(502).json({ error: 'Analyse impossible : ' + msg });
+      res.status(200).json({ verdict: 'incertain', message: "Ton ID n'est pas encore dans ma liste et je n'arrive pas à lire la capture. Réessaie dans un instant." });
       return;
     }
     const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content
