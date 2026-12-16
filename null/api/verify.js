@@ -1,5 +1,5 @@
 // Verification des deux captures + registre
-module.exports.config = { maxDuration: 30 };
+module.exports.config = { maxDuration: 60 };
 const MODELES = ['gemini-3.5-flash', 'gemini-flash-latest'];
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
 
@@ -22,7 +22,7 @@ function imageDe(u) {
 
 async function lireCaptures(key, a, b) {
   const ctl = new AbortController();
-  const t = setTimeout(function () { ctl.abort(); }, 12000);
+  const t = setTimeout(function () { ctl.abort(); }, 25000);
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=' + key, {
       method: 'POST',
