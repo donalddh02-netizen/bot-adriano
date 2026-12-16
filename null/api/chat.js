@@ -1,5 +1,5 @@
 // Reponses libres du chat, avec les informations de Mr Adriano
-const MODELS = [process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest'].filter(Boolean);
+const MODELS = [].concat(process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : [], ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-pro']);
 
 const INFOS = [
   "Tu es l'assistant de Mr Adriano, agent partenaire 1xBet au Benin, sur son site de parrainage.",
