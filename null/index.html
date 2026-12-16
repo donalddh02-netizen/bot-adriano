@@ -187,6 +187,18 @@
       btn.addEventListener('click',function(){
         var p=btn.getAttribute('data-p');
         addBub(p,true); w.remove();
+        if(p==='AFROPARI'){
+          addBub('AFROPARI est en cours de partenariat pour l\'instant 🙏 Je te préviens dès que ce sera disponible.<br><br>En attendant, tu peux choisir 1XBET pour continuer :',false);
+          var w2=document.createElement('div'); w2.className='qr';
+          w2.innerHTML='<button data-p="1XBET">1XBET</button>';
+          convo.appendChild(w2);
+          w2.querySelector('button').addEventListener('click',function(){
+            addBub('1XBET',true); w2.remove();
+            addBub('Parfait ✅ Inscris-toi sur 1XBET avec le code promo ci-dessous, puis fais un premier dépôt de 600 FCFA minimum. Je t\'explique en 3 étapes.',false);
+            i=0; render();
+          });
+          return;
+        }
         addBub('Parfait ✅ Inscris-toi sur '+p+' avec le code promo ci-dessous, puis fais un premier dépôt de 600 FCFA minimum. Je t\'explique en 3 étapes.',false);
         i=0; render();
       });
