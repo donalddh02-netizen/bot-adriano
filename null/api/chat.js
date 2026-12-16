@@ -1,6 +1,6 @@
 // Reponses libres du chat avec les informations de Mr Adriano
 module.exports.config = { maxDuration: 30 };
-const MODELE = 'gemini-2.5-flash-lite';
+const MODELES = ['gemini-3.5-flash', 'gemini-flash-latest'];
 const INFOS = [
   "Tu es l'assistant de Mr Adriano, agent partenaire 1xBet au Benin.",
   "Francais simple, tutoiement, phrases courtes, 1 a 3 phrases.",
@@ -22,11 +22,12 @@ module.exports = async function handler(req, res) {
   if (!message.trim()) { res.status(400).json({ error: 'Message vide.' }); return; }
   const key = process.env.GEMINI_API_KEY;
   if (!key) { res.status(200).json({ reply: null, error: 'cle absente' }); return; }
+  let out = null, err = '';
+  for (let mi = 0; mi < MODELES.length && !out; mi++) {
   const ctl = new AbortController();
   const timer = setTimeout(function () { ctl.abort(); }, 7000);
-  let out = null, err = '';
   try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODELE + ':generateContent?key=' + key, {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODELES[mi] + ':generateContent?key=' + key, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -44,5 +45,6 @@ module.exports = async function handler(req, res) {
       out = parts.map(function (p) { return p.text || ''; }).join('').trim();
     }
   } catch (e) { clearTimeout(timer); err = 'reseau ' + String(e.message || e).slice(0, 90); }
+  }
   res.status(200).json({ reply: out || null, error: out ? null : (err || 'vide') });
 };
