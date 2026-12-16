@@ -12,9 +12,9 @@ async function appelGemini(key, payload, ms) {
       });
       const data = await r.json();
       clearTimeout(t);
-      if (!r.ok) continue;
+      if (!r.ok) { global.__lastErr = MODELS[i] + ' ' + r.status + ' ' + String((data && data.error && data.error.message) || '').slice(0, 120); continue; }
       return data;
-    } catch (e) { clearTimeout(t); }
+    } catch (e) { clearTimeout(t); global.__lastErr = MODELS[i] + ' ' + String(e.message || e); }
   }
   return null;
 }
@@ -54,7 +54,7 @@ module.exports = async function handler(req, res) {
       ] }],
       generationConfig: { temperature: 0 }
     }, 9000);
-    if (!data) aiError = 'Analyse indisponible pour le moment.';
+    if (!data) aiError = 'Analyse : ' + (global.__lastErr || 'indisponible');
     else {
       let raw = '';
       try { raw = data.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''); } catch (e) { raw = ''; }
