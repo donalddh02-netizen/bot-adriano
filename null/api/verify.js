@@ -98,5 +98,5 @@ module.exports = async function handler(req, res) {
     else message = "Cet ID n'apparait pas encore dans mes inscriptions 1xBet. Verifie le code promo, ou attends quelques minutes.";
   } else message = aiError || 'Verification incomplete, reessaie.';
 
-  res.status(200).json({ verdict, checks, message, record: record ? { code: record.code, date: record.date } : null });
+  res.status(200).json({ version: 'v9', verdict, checks, ia_essaye: MODELS, message, record: record ? { code: record.code, date: record.date } : null });
 };
