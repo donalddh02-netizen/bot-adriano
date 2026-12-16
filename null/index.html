@@ -46,6 +46,14 @@
   .input a{flex:1;text-decoration:none;color:#7c7c86;background:#15151a;border:1px solid #26262e;border-radius:22px;padding:12px 15px;font-size:13.5px}
   .send{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#100b00;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:16px}
   .legal{padding:12px 15px 14px;font-size:10.5px;color:#6b6b73;line-height:1.45;text-align:center;border-top:1px solid #1a1a20}
+
+  .bub.me{align-self:flex-end;background:linear-gradient(135deg,#2c2309,#1b1706);border-color:#4a3a10;border-radius:16px 16px 5px 16px}
+  .bub a{color:var(--gold);text-decoration:underline}
+  #convo{display:flex;flex-direction:column;gap:11px}
+  #convo:empty{display:none}
+  .qr{display:flex;gap:9px;flex-wrap:wrap}
+  .qr button{flex:1;min-width:150px;background:transparent;border:1px solid #4a3a10;color:var(--gold);border-radius:12px;padding:11px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .bub .code{margin:9px 0 4px}
 </style>
 </head>
 <body>
@@ -56,7 +64,7 @@
   </div>
 
   <div class="chat">
-    <div class="bub">Bonjour 👋 Je suis Mr Adriano.</div>
+    <div class="bub">Bonjour 👋 Je suis Mr Adriano. Écoute le message vocal, puis appuie sur <b>Commencer</b> pour obtenir mon bot gratuitement.</div>
 
     <div class="audio">
       <button class="play" id="play">▶</button>
@@ -67,9 +75,9 @@
     </div>
     <audio id="msg" src="message.mp3?v=8" preload="metadata"></audio>
 
-    <div class="bub">Pour accéder aux <b>méthodes et informations réservées</b>, il y a deux conditions : t'inscrire chez le bookmaker partenaire avec mon code promo ci-dessous, puis faire un premier dépôt d'au moins <b>600 FCFA</b>. Suis les étapes une par une.</div>
-
     <a class="btn gold" id="start" href="#">Commencer</a>
+
+    <div id="convo"></div>
 
     <div class="card" id="stepCard">
       <div class="pill" id="pill">ÉTAPE 1</div>
@@ -132,7 +140,6 @@
     nxt.textContent = (i===STEPS.length-1) ? 'Voir mon bot ➜' : 'Suivant ➜';
     sc.classList.add('on'); sc.scrollIntoView({behavior:'smooth',block:'center'});
   }
-  st.addEventListener('click',function(e){e.preventDefault(); st.style.display='none'; i=0; render();});
   nxt.addEventListener('click',function(e){e.preventDefault(); i++; render();});
 
   document.getElementById('bar').addEventListener('click',function(){
@@ -142,6 +149,38 @@
   document.querySelectorAll('.cp').forEach(function(btn){
     btn.addEventListener('click',function(){var t=btn.getAttribute('data-c');
       navigator.clipboard.writeText(t).then(function(){btn.textContent='Copié';setTimeout(function(){btn.textContent='Copier'},1500)})});
+  });
+
+  var convo=document.getElementById('convo');
+  function addBub(html, me){var d=document.createElement('div');d.className='bub'+(me?' me':'');d.innerHTML=html;convo.appendChild(d);setTimeout(function(){d.scrollIntoView({behavior:'smooth',block:'center'})},60);return d;}
+  function copyRow(code){return '<div class="code"><span>'+code+'</span><button class="cp2" data-c="'+code+'">Copier</button></div>';}
+  function bindCopy(root){root.querySelectorAll('.cp2').forEach(function(b){b.addEventListener('click',function(){navigator.clipboard.writeText(b.getAttribute('data-c')).then(function(){b.textContent='Copié';setTimeout(function(){b.textContent='Copier'},1500)})})});}
+
+  function showConditions(){
+    var html='Pour accéder aux bot, tu dois d\'abord remplir les deux conditions obligatoires.<br><br>'
+      +'1️⃣ T\'inscrire chez un bookmaker partenaire avec le code promo.'
+      +copyRow('1x_6463680')+copyRow('1x_6463683')
+      +'2️⃣ Effectuer un premier dépôt sur ton compte.<br><br>'
+      +'3️⃣ Tu fais la vérification de ton compte <a href="https://t.me/mr_adriano02_bot" target="_blank" rel="noopener">ici</a> pour voir si c\'est authentique.<br><br>'
+      +'🔥 Une fois ces étapes validées, tu pourras bénéficier du contenu exclusif du bot 🍎.<br><br>'
+      +'👉 Veux-tu que je te guide étape par étape pour t\'inscrire ? 😊';
+    var b=addBub(html,false); bindCopy(b);
+    var qr=document.createElement('div'); qr.className='qr';
+    qr.innerHTML='<button id="qrYes">Oui, guide-moi</button><button id="qrNo">Non merci</button>';
+    convo.appendChild(qr);
+    qr.querySelector('#qrYes').addEventListener('click',function(){
+      addBub('Oui, guide-moi étape par étape',true); qr.remove(); i=0; render();
+    });
+    qr.querySelector('#qrNo').addEventListener('click',function(){
+      addBub('Non merci',true); qr.remove();
+      addBub('Pas de souci 🙏 Quand tu veux, écris-moi ici et je te guide.',false);
+    });
+  }
+
+  st.addEventListener('click',function(e){
+    e.preventDefault(); st.style.display='none';
+    addBub('Je veux obtenir le bot gratuitement',true);
+    setTimeout(showConditions,650);
   });
 </script>
 </body>
