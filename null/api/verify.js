@@ -17,6 +17,15 @@ module.exports = async function handler(req, res) {
     res.status(405).json({ error: 'Méthode non autorisée.' });
     return;
   }
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) {
+    res.status(200).json({ verdict: 'incertain', message: "Ton ID n'est pas encore dans ma liste d'inscriptions. Vérifie le code promo, ou réessaie dans quelques minutes." });
+    return;
+  }
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+  const image = (body && body.image) || '';
+  const id = String((body && body.id) || '').replace(/\s/g, '');
   // 1) Le registre des inscriptions envoyees par le postback 1xBet
   try {
     const r = await fetch(REGISTRY + encodeURIComponent(id), { headers: { 'cache-control': 'no-cache' } });
@@ -29,15 +38,6 @@ module.exports = async function handler(req, res) {
     }
   } catch (e) {}
 
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) {
-    res.status(200).json({ verdict: 'incertain', message: "Ton ID n'est pas encore dans ma liste d'inscriptions. Vérifie le code promo, ou réessaie dans quelques minutes." });
-    return;
-  }
-  let body = req.body;
-  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
-  const image = (body && body.image) || '';
-  const id = String((body && body.id) || '').replace(/\s/g, '');
   const code = String((body && body.code) || '');
   if (!image || !id) {
     res.status(400).json({ error: 'ID de compte ou capture manquante.' });
