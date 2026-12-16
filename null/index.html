@@ -42,9 +42,18 @@
   .code{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#12121a;border:1px solid #2a2a31;border-radius:11px;padding:11px 12px;margin-bottom:8px}
   .code span{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--gold)}
   .code button{background:#1d1d24;border:1px solid #33333d;color:#e7e7ea;font-size:11.5px;padding:7px 11px;border-radius:8px;cursor:pointer}
-  .input{display:flex;align-items:center;gap:9px;padding:11px 13px;background:#0b0b0e;border-top:1px solid var(--line)}
-  .input a{flex:1;text-decoration:none;color:#7c7c86;background:#15151a;border:1px solid #26262e;border-radius:22px;padding:12px 15px;font-size:13.5px}
-  .send{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#100b00;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:16px}
+  .input{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0b0b0e;border-top:1px solid var(--line)}
+  .input .clip{flex:0 0 auto;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#8b8b95;background:#141419;border:1px solid #26262e;border-radius:50%;cursor:pointer}
+  .input #chatText{flex:1;min-width:0;background:#15151a;border:1px solid #2b2b34;border-radius:22px;padding:12px 15px;font-size:13.5px;color:var(--text);outline:none;font-family:inherit}
+  .input #chatText::placeholder{color:#6f6f79}
+  .input #chatText:focus{border-color:rgba(245,179,1,.65);box-shadow:0 0 0 3px rgba(245,179,1,.12)}
+  .send{flex:0 0 auto;width:40px;height:40px;border:0;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#100b00;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer}
+  .send:active{transform:scale(.96)}
+  .prev{display:none;width:100%;max-height:180px;object-fit:contain;border-radius:12px;margin-top:10px;border:1px solid #2a2a31;background:#0b0b0e}
+  .res{margin-top:12px;border-radius:12px;padding:12px;font-size:13px;line-height:1.5;display:none}
+  .res.ok{display:block;background:rgba(46,160,90,.12);border:1px solid rgba(46,160,90,.45);color:#bdf0cf}
+  .res.no{display:block;background:rgba(200,60,60,.12);border:1px solid rgba(200,60,60,.45);color:#ffc9c9}
+  .res.wait{display:block;background:rgba(245,179,1,.1);border:1px solid rgba(245,179,1,.4);color:#ffd98a}
   .legal{padding:12px 15px 14px;font-size:10.5px;color:#6b6b73;line-height:1.45;text-align:center;border-top:1px solid #1a1a20}
 
   .bub.me{align-self:flex-end;background:linear-gradient(135deg,#2c2309,#1b1706);border-color:#4a3a10;border-radius:16px 16px 5px 16px}
@@ -119,10 +128,12 @@
     <a class="btn ghost" href="https://whatsapp.com/channel/0029Vb9WkPa1t90UOXwwHt2t" target="_blank" rel="noopener" style="margin-top:6px">Mon WhatsApp</a>
   </div>
 
-  <div class="input">
-    <a href="https://t.me/mr_adriano02_bot" target="_blank" rel="noopener">Écris ta question…</a>
-    <a class="send" href="https://t.me/mr_adriano02_bot" target="_blank" rel="noopener">➤</a>
-  </div>
+  <form class="input" id="chatForm" autocomplete="off">
+    <label class="clip" for="chatFile" title="Joindre une capture">📎</label>
+    <input id="chatFile" type="file" accept="image/png,image/jpeg" style="display:none">
+    <input id="chatText" type="text" placeholder="Écris ta question…" autocomplete="off">
+    <button class="send" type="submit" aria-label="Envoyer">➤</button>
+  </form>
 
   <div class="legal">Contenu éducatif et statistique. Les paris comportent un risque de perte. Interdit aux moins de 18 ans. Jouez responsable.</div>
 </div>
@@ -218,39 +229,115 @@
     });
   }
 
+  var lastCode='1x_6463680';
   function openVerify(code){
+    lastCode = code || lastCode;
     var ov=document.createElement('div'); ov.className='ovl';
     ov.innerHTML='<div class="box">'
-      +'<div class="top"><div class="ic">🛡️</div><div><div class="tt">Vérification du compte</div><div class="ss">Étape 1 sur 2</div></div><button class="x" type="button">✕</button></div>'
+      +'<div class="top"><div class="ic">🛡️</div><div><div class="tt">Vérification du compte</div><div class="ss">Étape 1 sur 2 · analyse automatique</div></div><button class="x" type="button">✕</button></div>'
       +'<label>ID de ton compte</label>'
       +'<input type="text" id="accId" placeholder="Ex : 1331268109" inputmode="numeric">'
       +'<label>Capture d\'inscription</label>'
       +'<label class="dz" for="capFile"><b class="dzT">Ajouter ma capture d\'inscription</b><span id="dzS">JPG ou PNG</span></label>'
       +'<input id="capFile" type="file" accept="image/png,image/jpeg" style="display:none">'
+      +'<img id="prev" class="prev" alt="Aperçu de la capture">'
+      +'<div class="res" id="vres"></div>'
       +'<div class="err" id="verr"></div>'
       +'<button class="go" id="vgo">Vérifier ma capture ✨</button>'
       +'</div>';
     document.body.appendChild(ov);
     var idEl=ov.querySelector('#accId'), fileEl=ov.querySelector('#capFile'),
-        err=ov.querySelector('#verr'), dzT=ov.querySelector('.dzT'), dzS=ov.querySelector('#dzS');
+        err=ov.querySelector('#verr'), dzT=ov.querySelector('.dzT'), dzS=ov.querySelector('#dzS'),
+        prev=ov.querySelector('#prev'), res=ov.querySelector('#vres'), go=ov.querySelector('#vgo'),
+        dataUrl='';
     fileEl.addEventListener('change',function(){
       var f=fileEl.files[0]; if(!f) return;
       dzT.textContent='Capture ajoutée ✅'; dzS.textContent=f.name; err.textContent='';
+      var r=new FileReader();
+      r.onload=function(){ dataUrl=r.result; prev.src=dataUrl; prev.style.display='block'; };
+      r.readAsDataURL(f);
     });
     function close(){ ov.remove(); }
     ov.querySelector('.x').addEventListener('click',close);
     ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
-    ov.querySelector('#vgo').addEventListener('click',function(){
+    go.addEventListener('click',function(){
       var id=(idEl.value||'').replace(/\s/g,'');
+      res.className='res'; res.innerHTML='';
       if(!id){ err.textContent='Entre ton ID de compte.'; return; }
-      if(!fileEl.files[0]){ err.textContent='Ajoute ta capture d\'inscription.'; return; }
-      close();
-      addBub('C\'est fait ✅ Mon ID : '+id,true);
-      addBub('Merci ✅ Ton ID est bien noté. Pour finaliser la vérification, envoie ta capture d\'inscription sur mon bot Telegram :',false);
-      var w=document.createElement('div'); w.className='qr';
-      w.innerHTML='<a class="btn gold" style="flex:1" href="https://t.me/mr_adriano02_bot" target="_blank" rel="noopener">Ouvrir mon bot</a>';
-      convo.appendChild(w);
+      if(id.length<5){ err.textContent='Cet ID semble trop court. Vérifie-le.'; return; }
+      if(!dataUrl){ err.textContent='Ajoute ta capture d\'inscription.'; return; }
+      err.textContent='';
+      go.disabled=true; go.textContent='Analyse de la capture…';
+      res.className='res wait'; res.textContent='L\'IA examine ta capture, patiente quelques secondes…';
+      fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id:id,code:lastCode,image:dataUrl})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+      .then(function(o){
+        go.disabled=false; go.textContent='Vérifier ma capture ✨';
+        if(!o.ok || o.j.error){
+          res.className='res no';
+          res.textContent=o.j && o.j.error ? o.j.error : 'La vérification est momentanément indisponible. Réessaie dans un instant.';
+          return;
+        }
+        var v=o.j.verdict, txt=o.j.message||'';
+        if(v==='valide'){
+          res.className='res ok';
+          res.innerHTML='✅ Compte vérifié. '+(txt||'Ta capture correspond bien à une inscription 1xBet terminée.');
+          go.textContent='Continuer ➜';
+          go.onclick=function(){ close(); addBub('Mon compte est vérifié ✅ (ID : '+id+')',true);
+            addBub('Parfait ✅ Étape 1 validée.<br><br>2️⃣ Il te reste le <b>premier dépôt</b> sur ton compte 1xBet pour débloquer le bot.',false);
+            var w=document.createElement('div'); w.className='qr';
+            w.innerHTML='<button id="askDepot">Comment faire le dépôt ?</button>';
+            convo.appendChild(w);
+            w.querySelector('#askDepot').addEventListener('click',function(){ w.remove(); botReply('depot'); });
+          };
+        } else if(v==='refuse'){
+          res.className='res no';
+          res.innerHTML='❌ Capture refusée. '+(txt||'On ne voit pas une inscription 1xBet terminée sur cette image.');
+          go.textContent='Réessayer avec une autre capture';
+        } else {
+          res.className='res wait';
+          res.innerHTML='🤔 Vérification impossible à conclure. '+(txt||'La capture est floue ou incomplète. Renvoie une capture plus nette.');
+          go.textContent='Réessayer';
+        }
+      })
+      .catch(function(){
+        go.disabled=false; go.textContent='Vérifier ma capture ✨';
+        res.className='res no';
+        res.textContent='Connexion impossible. Vérifie ton réseau puis réessaie.';
+      });
     });
+  }
+
+  function botReply(q){
+    var t=(q||'').toLowerCase();
+    if(/afropari/.test(t)){
+      addBub('AFROPARI est en cours de partenariat pour l\'instant 🙏<br><br>En attendant, je te conseille <b>1XBET</b>, qui est déjà partenaire officiel.',false);
+      var w=document.createElement('div'); w.className='qr';
+      w.innerHTML='<button data-p="1XBET">1XBET</button>';
+      convo.appendChild(w);
+      w.querySelector('button').addEventListener('click',function(){
+        addBub('1XBET',true); w.remove(); setTimeout(askCode,450);
+      });
+    } else if(/1x|1xbet|xbet/.test(t)){
+      addBub('Parfait 👌 On part sur 1XBET.',false); setTimeout(askCode,500);
+    } else if(/code|promo/.test(t)){
+      setTimeout(askCode,400);
+    } else if(/depot|dépôt|deposer|déposer|paiement|recharge/.test(t)){
+      addBub('Pour le dépôt sur 1xBet :<br><br>1️⃣ Ouvre l\'application ou le site 1xBet et connecte-toi.<br>2️⃣ Va dans <b>Recharger / Dépôt</b>.<br>3️⃣ Choisis Mobile Money (MTN, Moov) et entre <b>600 FCFA minimum</b>.<br>4️⃣ Valide le paiement depuis ton téléphone.<br><br>Ensuite reviens ici avec ta capture de dépôt. 📸',false);
+    } else if(/verifi|vérifi|capture|inscription|fait|c\'est bon/.test(t)){
+      addBub('D\'accord, on vérifie ton compte ensemble 🛡️',false);
+      setTimeout(function(){ openVerify(lastCode); },600);
+    } else if(/bonjour|salut|bonsoir|hello/.test(t)){
+      addBub('Bonjour 👋 Je suis Mr Adriano. Dis-moi ce que tu veux faire : obtenir le bot, t\'inscrire sur 1XBET, ou vérifier ton compte.',false);
+    } else if(/bot|gratuit|lien|telegram/.test(t)){
+      addBub('Pour obtenir le bot gratuitement, il faut d\'abord remplir les deux conditions : inscription avec mon code promo, puis premier dépôt.',false);
+      setTimeout(showConditions,500);
+    } else if(/merci/.test(t)){
+      addBub('Avec plaisir 🙏 Je reste là si tu as besoin.',false);
+    } else {
+      addBub('Je n\'ai pas bien compris 🤔 Tu peux me dire :<br>• « 1XBET » pour t\'inscrire<br>• « code promo » pour choisir ton code<br>• « vérifier » pour valider ton compte',false);
+    }
   }
 
   function askCode(){
@@ -288,6 +375,22 @@
       addBub('C\'est fait ✅',true); w.remove(); openVerify(code);
     });
   }
+
+  var chatForm=document.getElementById('chatForm'), chatText=document.getElementById('chatText'),
+      chatFile=document.getElementById('chatFile');
+  chatForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    var t=(chatText.value||'').trim();
+    if(!t) return;
+    chatText.value='';
+    addBub(t.replace(/</g,'&lt;'),true);
+    setTimeout(function(){ botReply(t); },450);
+  });
+  chatText.addEventListener('focus',function(){ setTimeout(function(){ chatText.scrollIntoView({block:'center'}); },250); });
+  document.querySelector('.input .clip').addEventListener('click',function(e){ e.preventDefault(); chatFile.click(); });
+  chatFile.addEventListener('change',function(){
+    if(chatFile.files[0]){ openVerify(lastCode); }
+  });
 
   st.addEventListener('click',function(e){
     e.preventDefault(); st.style.display='none';
