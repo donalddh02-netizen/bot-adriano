@@ -33,7 +33,7 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: INFOS }] },
         contents: [{ role: 'user', parts: [{ text: message }] }],
-        generationConfig: { temperature: 0.5, maxOutputTokens: 150 }
+        generationConfig: { temperature: 0.4, maxOutputTokens: 600 }
       }),
       signal: ctl.signal
     });
