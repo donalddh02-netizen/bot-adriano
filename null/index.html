@@ -95,6 +95,20 @@
   .chk i{color:#a1a1aa;font-style:normal;font-size:11.5px}
   .why{margin-top:10px;font-size:12.5px;line-height:1.5;opacity:.95}
   .dots{opacity:.7;letter-spacing:2px}
+  .steps{display:flex;gap:8px;margin:10px 0 12px}
+  .stp{flex:1;font-size:12px;line-height:1.25;padding:8px 6px;border-radius:10px;border:1px solid var(--line);color:var(--muted);text-align:center}
+  .stp.on{color:#120d02;background:linear-gradient(135deg,var(--gold),var(--gold2));border-color:transparent;font-weight:700}
+  .stp.done{color:var(--gold);border-color:rgba(245,179,1,.55)}
+  .blk{display:none}.blk.on{display:block}
+  .pwrap{position:relative;display:none;margin:8px 0 4px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000}
+  .pwrap.on{display:block}
+  .pwrap img{display:block;width:100%;height:auto;max-height:230px;object-fit:contain}
+  .scan{position:absolute;left:0;right:0;top:0;height:3px;display:none;background:linear-gradient(90deg,transparent,var(--gold),transparent);box-shadow:0 0 14px var(--gold);animation:scanmove 1.5s linear infinite}
+  .pwrap.scanning .scan{display:block}
+  .pwrap.scanning:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(245,179,1,.16),rgba(245,179,1,0) 60%);animation:scanpulse 1.5s ease-in-out infinite}
+  .ptag{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.66);color:var(--gold)}
+  @keyframes scanmove{0%{top:0}100%{top:100%}}
+  @keyframes scanpulse{0%,100%{opacity:.3}50%{opacity:.75}}
 </style>
 </head>
 <body>
@@ -252,24 +266,32 @@
     lastCode = code || lastCode;
     var ov=document.createElement('div'); ov.className='ovl';
     ov.innerHTML='<div class="box">'
-      +'<div class="top"><div class="ic">🛡️</div><div><div class="tt">Vérification du compte</div><div class="ss">Étape 1 sur 2 · deux captures</div></div><button class="x" type="button">✕</button></div>'
-      +'<label>ID de ton compte</label>'
-      +'<input type="text" id="accId" placeholder="Ex : 1331268109" inputmode="numeric">'
-      +'<label>Capture 1 · le code promo utilisé</label>'
-      +'<label class="dz" for="capCode"><b class="dzT" id="t1">Ajouter la capture du code promo</b><span id="s1">JPG ou PNG</span></label>'
-      +'<input id="capCode" type="file" accept="image/png,image/jpeg" style="display:none">'
-      +'<img id="p1" class="prev" alt="">'
-      +'<label>Capture 2 · ton compte avec l\'ID</label>'
-      +'<label class="dz" for="capId"><b class="dzT" id="t2">Ajouter la capture du compte</b><span id="s2">JPG ou PNG</span></label>'
-      +'<input id="capId" type="file" accept="image/png,image/jpeg" style="display:none">'
-      +'<img id="p2" class="prev" alt="">'
-      +'<div class="res" id="vres"></div>'
-      +'<div class="err" id="verr"></div>'
-      +'<button class="go" id="vgo">Vérifier mes captures ✨</button>'
+      +'<div class="top"><div class="ic">🛡️</div><div><div class="tt">Vérification du compte</div><div class="ss">Étape 1 sur 2 · deux procédures</div></div><button class="x" type="button">✕</button></div>'
+      +'<div class="steps"><div class="stp on" id="stp1">① Avant l\'inscription<br>capture du code</div><div class="stp" id="stp2">② Après l\'inscription<br>capture de l\'ID</div></div>'
+      +'<div class="blk on" id="blk1">'
+        +'<label>Capture du code promo, prise avant de valider ton inscription</label>'
+        +'<label class="dz" for="capCode"><b class="dzT" id="t1">Ajouter la capture du code promo</b><span id="s1">JPG ou PNG</span></label>'
+        +'<input id="capCode" type="file" accept="image/png,image/jpeg" style="display:none">'
+        +'<div class="pwrap" id="w1"><span class="ptag">Code promo</span><img id="p1" alt=""><span class="scan"></span></div>'
+        +'<button class="go" id="vnext">Continuer ➜</button>'
+      +'</div>'
+      +'<div class="blk" id="blk2">'
+        +'<label>ID de ton compte 1xBet</label>'
+        +'<input type="text" id="accId" placeholder="Ex : 1331268109" inputmode="numeric">'
+        +'<label>Capture du compte, prise après l\'inscription, avec l\'ID visible</label>'
+        +'<label class="dz" for="capId"><b class="dzT" id="t2">Ajouter la capture du compte</b><span id="s2">JPG ou PNG</span></label>'
+        +'<input id="capId" type="file" accept="image/png,image/jpeg" style="display:none">'
+        +'<div class="pwrap" id="w2"><span class="ptag">Compte et ID</span><img id="p2" alt=""><span class="scan"></span></div>'
+        +'<div class="res" id="vres"></div>'
+        +'<div class="err" id="verr"></div>'
+        +'<button class="go" id="vgo">Vérifier mes captures ✨</button>'
+      +'</div>'
       +'</div>';
     document.body.appendChild(ov);
     var idEl=ov.querySelector('#accId'), err=ov.querySelector('#verr'),
-        res=ov.querySelector('#vres'), go=ov.querySelector('#vgo'),
+        res=ov.querySelector('#vres'), go=ov.querySelector('#vgo'), next=ov.querySelector('#vnext'),
+        blk1=ov.querySelector('#blk1'), blk2=ov.querySelector('#blk2'),
+        stp1=ov.querySelector('#stp1'), stp2=ov.querySelector('#stp2'),
         d1='', d2='';
     var f1=ov.querySelector('#capCode'), f2=ov.querySelector('#capId');
     function reduire(f, maxCote, qualite){
@@ -296,7 +318,7 @@
       ov.querySelector('#t1').textContent='Capture ajoutée ✅'; ov.querySelector('#s1').textContent=f.name;
       err.textContent='';
       reduire(f, 1100, 0.8).then(function(url){
-        var p=ov.querySelector('#p1'); p.src=url; p.style.display='block'; d1=url;
+        var pv=ov.querySelector('#p1'); pv.src=url; ov.querySelector('#w1').className='pwrap on'; d1=url;
       }).catch(function(){ err.textContent='Cette image ne peut pas être lue.'; });
     });
     f2.addEventListener('change', function(){
@@ -304,26 +326,39 @@
       ov.querySelector('#t2').textContent='Capture ajoutée ✅'; ov.querySelector('#s2').textContent=f.name;
       err.textContent='';
       reduire(f, 1100, 0.8).then(function(url){
-        var p=ov.querySelector('#p2'); p.src=url; p.style.display='block'; d2=url;
+        var pv=ov.querySelector('#p2'); pv.src=url; ov.querySelector('#w2').className='pwrap on'; d2=url;
       }).catch(function(){ err.textContent='Cette image ne peut pas être lue.'; });
+    });
+    next.addEventListener('click', function(){
+      if(!d1){ err.textContent='Ajoute d\'abord la capture du code promo.'; return; }
+      err.textContent='';
+      blk1.className='blk'; blk2.className='blk on';
+      stp1.className='stp done'; stp2.className='stp on';
     });
     function close(){ ov.remove(); }
     ov.querySelector('.x').addEventListener('click',close);
     ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+    function scanner(actif){
+      var w1=ov.querySelector('#w1'), w2=ov.querySelector('#w2');
+      w1.className='pwrap'+(d1?' on':'')+(actif?' scanning':'');
+      w2.className='pwrap'+(d2?' on':'')+(actif?' scanning':'');
+    }
     go.addEventListener('click',function(){
       var id=(idEl.value||'').replace(/\s/g,'');
       if(!id){ err.textContent='Entre ton ID de compte.'; return; }
       if(id.length<5){ err.textContent='Cet ID semble trop court, vérifie-le.'; return; }
-      if(!d1){ err.textContent='Ajoute la capture 1, celle du code promo.'; return; }
-      if(!d2){ err.textContent='Ajoute la capture 2, celle du compte avec l\'ID.'; return; }
+      if(!d1){ err.textContent='Il manque la capture du code promo.'; return; }
+      if(!d2){ err.textContent='Ajoute la capture du compte avec l\'ID.'; return; }
       err.textContent='';
       go.disabled=true; go.textContent='Analyse en cours…';
+      scanner(true);
       res.className='res wait';
-      res.innerHTML='<b>Analyse en cours…</b><div class="chk"><span class="ic2">⏳</span><span>Capture 1 : code promo sur 1xBet</span></div><div class="chk"><span class="ic2">⏳</span><span>Code promo lisible</span></div><div class="chk"><span class="ic2">⏳</span><span>Capture 2 : compte et ID sur 1xBet</span></div><div class="chk"><span class="ic2">⏳</span><span>ID identique à celui saisi</span></div><div class="chk"><span class="ic2">⏳</span><span>ID présent dans mes inscriptions</span></div>';
+      res.innerHTML='<b>Analyse en cours… l\'IA scanne tes captures</b><div class="chk"><span class="ic2">⏳</span><span>Capture 1 : code promo sur 1xBet</span></div><div class="chk"><span class="ic2">⏳</span><span>Code promo lisible</span></div><div class="chk"><span class="ic2">⏳</span><span>Capture 2 : compte et ID sur 1xBet</span></div><div class="chk"><span class="ic2">⏳</span><span>ID identique à celui saisi</span></div><div class="chk"><span class="ic2">⏳</span><span>ID présent dans mes inscriptions</span></div>';
       fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({id:id,code:lastCode,imageCode:d1,imageId:d2})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
       .then(function(o){
+        scanner(false);
         go.disabled=false; go.textContent='Vérifier mes captures ✨';
         if(!o.ok || o.j.error){
           res.className='res no'; res.textContent=(o.j && o.j.error) || 'Vérification indisponible, réessaie.';
@@ -353,6 +388,7 @@
         }
       })
       .catch(function(){
+        scanner(false);
         go.disabled=false; go.textContent='Vérifier mes captures ✨';
         res.className='res no'; res.textContent='Connexion impossible, vérifie ton réseau puis réessaie.';
       });
