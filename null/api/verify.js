@@ -34,7 +34,7 @@ async function viaOpenRouterVision(cle, a, b) {
   let err = '';
   for (let i = 0; i < OR_VISION.length; i++) {
     const ctl = new AbortController();
-    const t = setTimeout(function () { ctl.abort(); }, 45000);
+    const t = setTimeout(function () { ctl.abort(); }, 30000);
     try {
       const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
@@ -81,7 +81,7 @@ async function viaGemini(cle, a, b) {
   let err = '';
   for (let mi = 0; mi < GEMINI_MODELES.length; mi++) {
     const ctl = new AbortController();
-    const t = setTimeout(function () { ctl.abort(); }, 45000);
+    const t = setTimeout(function () { ctl.abort(); }, 30000);
     try {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODELES[mi] + ':generateContent?key=' + cle, {
         method: 'POST',
@@ -128,8 +128,13 @@ module.exports = async function handler(req, res) {
   if (!orKey && !gemKey) aiError = 'Analyse non configuree.';
   else if (!a || !bb) aiError = 'Il manque une des deux captures.';
   else {
-    if (orKey) { const r = await viaOpenRouterVision(orKey, a, bb); if (r.ai) ai = r.ai; else aiError = r.err || ''; }
-    if (!ai && gemKey) { const r2 = await viaGemini(gemKey, a, bb); if (r2.ai) ai = r2.ai; else aiError = (aiError ? aiError + ' | ' : '') + (r2.err || ''); }
+    const taches = [];
+    if (orKey) taches.push(viaOpenRouterVision(orKey, a, bb));
+    if (gemKey) taches.push(viaGemini(gemKey, a, bb));
+    const res0 = await Promise.all(taches);
+    const bon = res0.filter(function (r) { return r && r.ai; })[0];
+    if (bon) ai = bon.ai;
+    else aiError = res0.map(function (r) { return (r && r.err) || ''; }).filter(Boolean).join(' | ');
   }
   const idDigits = id.replace(/\D/g, '');
   const idVu = ai ? String(ai.id_vu || '').replace(/\D/g, '') : '';

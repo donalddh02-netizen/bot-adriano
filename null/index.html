@@ -109,6 +109,16 @@
   .ptag{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.66);color:var(--gold)}
   @keyframes scanmove{0%{top:0}100%{top:100%}}
   @keyframes scanpulse{0%,100%{opacity:.3}50%{opacity:.75}}
+  .duo{display:flex;flex-direction:column;gap:10px;margin:10px 0 6px}
+  .mini{position:relative;width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000}
+  .mini img{display:block;width:100%;height:auto;max-height:230px;object-fit:contain}
+  .mini .scan{display:none}
+  .mini.scanning .scan{display:block}
+  .mini.scanning{border-color:var(--gold);box-shadow:0 0 0 1px rgba(245,179,1,.45)}
+  .mini .lb{position:absolute;left:8px;bottom:8px;font-size:10px;font-weight:700;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.7);color:var(--gold)}
+  .chk.act{color:var(--gold)}
+  .chk.act .ic2{animation:blink 1s ease-in-out infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 </style>
 </head>
 <body>
@@ -351,19 +361,34 @@
       if(!d2){ err.textContent='Ajoute la capture du compte avec l\'ID.'; return; }
       err.textContent='';
       go.disabled=true; go.textContent='Analyse en cours…';
-      scanner(true);
+      var enCours='';
+      var libelles=['Capture 1 : code promo sur 1xBet','Code promo lisible','Capture 2 : compte et ID sur 1xBet','ID identique à celui saisi','ID présent dans mes inscriptions'];
+      for(var li=0;li<libelles.length;li++){ enCours+='<div class="chk" data-i="'+li+'"><span class="ic2">⏳</span><span>'+libelles[li]+'</span></div>'; }
       res.className='res wait';
-      res.innerHTML='<b>Analyse en cours… l\'IA scanne tes captures</b><div class="chk"><span class="ic2">⏳</span><span>Capture 1 : code promo sur 1xBet</span></div><div class="chk"><span class="ic2">⏳</span><span>Code promo lisible</span></div><div class="chk"><span class="ic2">⏳</span><span>Capture 2 : compte et ID sur 1xBet</span></div><div class="chk"><span class="ic2">⏳</span><span>ID identique à celui saisi</span></div><div class="chk"><span class="ic2">⏳</span><span>ID présent dans mes inscriptions</span></div>';
+      res.innerHTML='<b id="wt">Analyse en cours… l\'IA lit tes captures</b>'
+        +'<div class="duo"><div class="mini scanning" id="m1"><img src="'+d1+'" alt=""><span class="scan"></span><span class="lb">Capture 1</span></div>'
+        +'<div class="mini" id="m2"><img src="'+d2+'" alt=""><span class="scan"></span><span class="lb">Capture 2</span></div></div>'
+        +'<div id="lc">'+enCours+'</div>';
+      var cpt=0;
+      var anim=setInterval(function(){
+        cpt++;
+        var m1=res.querySelector('#m1'), m2=res.querySelector('#m2');
+        if(m1) m1.className='mini'+((cpt%2)===1?' scanning':'');
+        if(m2) m2.className='mini'+((cpt%2)===0?' scanning':'');
+        var items=res.querySelectorAll('#lc .chk');
+        for(var k=0;k<items.length;k++){ items[k].className='chk'+(k===(cpt%items.length)?' act':''); }
+      },900);
       fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({id:id,code:lastCode,imageCode:d1,imageId:d2})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
       .then(function(o){
-        scanner(false);
+        clearInterval(anim);
         go.disabled=false; go.textContent='Vérifier mes captures ✨';
         if(!o.ok || o.j.error){
           res.className='res no'; res.textContent=(o.j && o.j.error) || 'Vérification indisponible, réessaie.';
           return;
         }
+        clearInterval(anim);
         var checks=o.j.checks||[], liste='';
         for(var ci=0;ci<checks.length;ci++){
           var ck=checks[ci], ico = ck.ok===true?'✅':(ck.ok===false?'❌':'⏳');
@@ -388,7 +413,7 @@
         }
       })
       .catch(function(){
-        scanner(false);
+        clearInterval(anim);
         go.disabled=false; go.textContent='Vérifier mes captures ✨';
         res.className='res no'; res.textContent='Connexion impossible, vérifie ton réseau puis réessaie.';
       });
