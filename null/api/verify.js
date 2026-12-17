@@ -151,6 +151,12 @@ module.exports = async function handler(req, res) {
     if (rr.ok) { const j = await rr.json(); found = !!j.found; record = j.record; }
   } catch (e) {}
   checks.push({ key: 'registre', label: 'ID present dans mes inscriptions', ok: found });
+  var depot = null;
+  if (record && record.raw) {
+    var dv = String(record.raw.depot == null ? '' : record.raw.depot).replace(',', '.').replace(/[^0-9.]/g, '');
+    if (dv) { var dn = parseFloat(dv); if (isFinite(dn)) depot = dn; }
+  }
+  checks.push({ key: 'depot', label: 'Premier depot d au moins 600 F', ok: found ? (depot === null ? null : depot >= 600) : false, note: depot === null ? (found ? 'montant non transmis' : '') : (Math.round(depot) + ' F') });
   const failed = checks.filter(function (c) { return c.ok === false; });
   const attente = checks.filter(function (c) { return c.ok === null; });
   let verdict = 'incertain';
@@ -164,7 +170,8 @@ module.exports = async function handler(req, res) {
     else if (k === 'code') message = 'Le code promo est illisible sur la capture 1.';
     else if (k === 'ecran_id') message = 'La capture 2 ne montre pas ton compte 1xBet avec l ID.';
     else if (k === 'id') message = 'L ID lu ne correspond pas a celui saisi.';
+    else if (k === 'depot') message = 'Le premier depot enregistre est inferieur a 600 F.';
     else message = 'Cet ID n apparait pas encore dans mes inscriptions 1xBet.';
   } else message = aiError || 'Verification incomplete, reessaie.';
-  res.status(200).json({ version: 'v15', verdict, checks, ia_error: ai ? null : aiError, message, record: record || null });
+  res.status(200).json({ version: 'v16', verdict, checks, ia_error: ai ? null : aiError, message, record: record || null });
 };
