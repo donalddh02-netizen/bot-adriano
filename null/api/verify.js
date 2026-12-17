@@ -1,6 +1,7 @@
 // Verification des deux captures + registre
 module.exports.config = { maxDuration: 60 };
-const MODELES = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+const OR_VISION = ['google/gemma-4-31b-it:free', 'nvidia/nemotron-3.5-super-vl:free'];
+const GEMINI_MODELES = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
 
 const PROMPT = [
@@ -20,34 +21,96 @@ function imageDe(u) {
   return data ? { mimeType: mime, data: data } : null;
 }
 
-async function lireCaptures(key, a, b) {
-  const ctl = new AbortController();
-  const t = setTimeout(function () { ctl.abort(); }, 45000);
-  try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=' + key, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [
-          { text: PROMPT },
-          { text: 'Image 1 : capture du code promo.' },
-          { inlineData: a },
-          { text: 'Image 2 : capture du compte avec identifiant.' },
-          { inlineData: b }
-        ] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 500, thinkingConfig: { thinkingBudget: 0 } }
-      }),
-      signal: ctl.signal
-    });
-    const j = await r.json();
-    clearTimeout(t);
-    if (!r.ok) return { err: 'HTTP ' + r.status + ' ' + String((j && j.error && j.error.message) || '').slice(0, 140) };
-    const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-    const raw = parts.map(function (p) { return p.text || ''; }).join('');
-    let out = null;
-    try { out = JSON.parse(raw); } catch (e) { const m = /\{[\s\S]*\}/.exec(raw); if (m) { try { out = JSON.parse(m[0]); } catch (e2) {} } }
-    return out ? { ai: out } : { err: 'reponse illisible' };
-  } catch (e) { clearTimeout(t); return { err: 'reseau ' + String(e.message || e).slice(0, 90) }; }
+function extraireJson(raw) {
+  let out = null;
+  try { out = JSON.parse(raw); } catch (e) {
+    const m = /\{[\s\S]*\}/.exec(raw || '');
+    if (m) { try { out = JSON.parse(m[0]); } catch (e2) {} }
+  }
+  return out;
+}
+
+async function viaOpenRouterVision(cle, a, b) {
+  let err = '';
+  for (let i = 0; i < OR_VISION.length; i++) {
+    const ctl = new AbortController();
+    const t = setTimeout(function () { ctl.abort(); }, 45000);
+    try {
+      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + cle,
+          'HTTP-Referer': 'https://bot-adriano.vercel.app',
+          'X-Title': 'Mr Adriano'
+        },
+        body: JSON.stringify({
+          model: OR_VISION[i],
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'text', text: PROMPT },
+              { type: 'text', text: 'Image 1 : capture du code promo.' },
+              { type: 'image_url', image_url: { url: 'data:' + a.mimeType + ';base64,' + a.data } },
+              { type: 'text', text: 'Image 2 : capture du compte avec identifiant.' },
+              { type: 'image_url', image_url: { url: 'data:' + b.mimeType + ';base64,' + b.data } }
+            ]
+          }],
+          temperature: 0,
+          max_tokens: 500
+        }),
+        signal: ctl.signal
+      });
+      const j = await r.json();
+      clearTimeout(t);
+      const choix = (j && j.choices && j.choices[0]) || null;
+      const raw = choix && choix.message && choix.message.content;
+      if (r.ok && raw) {
+        const out = extraireJson(String(raw));
+        if (out) return { ai: out };
+        err = 'OpenRouter reponse illisible';
+      } else {
+        err = 'OpenRouter HTTP ' + r.status + ' ' + String((j && j.error && (j.error.message || j.error)) || '').slice(0, 140);
+      }
+    } catch (e) { clearTimeout(t); err = 'OpenRouter reseau ' + String(e.message || e).slice(0, 90); }
+  }
+  return { err: err };
+}
+
+async function viaGemini(cle, a, b) {
+  let err = '';
+  for (let mi = 0; mi < GEMINI_MODELES.length; mi++) {
+    const ctl = new AbortController();
+    const t = setTimeout(function () { ctl.abort(); }, 45000);
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODELES[mi] + ':generateContent?key=' + cle, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [
+            { text: PROMPT },
+            { text: 'Image 1 : capture du code promo.' },
+            { inlineData: a },
+            { text: 'Image 2 : capture du compte avec identifiant.' },
+            { inlineData: b }
+          ] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 500, thinkingConfig: { thinkingBudget: 0 } }
+        }),
+        signal: ctl.signal
+      });
+      const j = await r.json();
+      clearTimeout(t);
+      if (!r.ok) { err = 'Gemini HTTP ' + r.status + ' ' + String((j && j.error && j.error.message) || '').slice(0, 140); }
+      else {
+        const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+        const raw = parts.map(function (p) { return p.text || ''; }).join('');
+        const out = extraireJson(raw);
+        if (out) return { ai: out };
+        err = 'Gemini reponse illisible';
+      }
+    } catch (e) { clearTimeout(t); err = 'Gemini reseau ' + String(e.message || e).slice(0, 90); }
+  }
+  return { err: err };
 }
 
 module.exports = async function handler(req, res) {
@@ -59,13 +122,14 @@ module.exports = async function handler(req, res) {
   const id = String((b && b.id) || '').replace(/\s/g, '');
   if (!id) { res.status(400).json({ error: 'ID de compte manquant.' }); return; }
   const a = imageDe(b && b.imageCode), bb = imageDe(b && b.imageId);
-  const key = process.env.GEMINI_API_KEY;
+  const orKey = process.env.OPENROUTER_API_KEY;
+  const gemKey = process.env.GEMINI_API_KEY;
   let ai = null, aiError = '';
-  if (!key) aiError = 'Analyse non configuree.';
+  if (!orKey && !gemKey) aiError = 'Analyse non configuree.';
   else if (!a || !bb) aiError = 'Il manque une des deux captures.';
   else {
-    const r = await lireCaptures(key, a, bb);
-    if (r.ai) ai = r.ai; else aiError = r.err;
+    if (orKey) { const r = await viaOpenRouterVision(orKey, a, bb); if (r.ai) ai = r.ai; else aiError = r.err || ''; }
+    if (!ai && gemKey) { const r2 = await viaGemini(gemKey, a, bb); if (r2.ai) ai = r2.ai; else aiError = (aiError ? aiError + ' | ' : '') + (r2.err || ''); }
   }
   const idDigits = id.replace(/\D/g, '');
   const idVu = ai ? String(ai.id_vu || '').replace(/\D/g, '') : '';
@@ -97,5 +161,5 @@ module.exports = async function handler(req, res) {
     else if (k === 'id') message = 'L ID lu ne correspond pas a celui saisi.';
     else message = 'Cet ID n apparait pas encore dans mes inscriptions 1xBet.';
   } else message = aiError || 'Verification incomplete, reessaie.';
-  res.status(200).json({ version: 'v14', verdict, checks, ia_error: ai ? null : aiError, message, record: record || null });
+  res.status(200).json({ version: 'v15', verdict, checks, ia_error: ai ? null : aiError, message, record: record || null });
 };
