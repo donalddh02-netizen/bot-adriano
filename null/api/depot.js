@@ -91,9 +91,36 @@ module.exports = async function handler(req, res) {
   if (!montant) { montant = declare; declareSeul = true; }
   if (!montant) { res.status(200).json({ ok: false, montant: 0, message: 'Indique le montant du depot ou ajoute une capture lisible.' }); return; }
   if (montant < 600) { res.status(200).json({ ok: false, montant: montant, message: 'Depot pas encore approuve. Les depots sont actualises toutes les 2 heures : patiente environ 2 heures, puis relance la verification. Montant lu : ' + montant + ' F (minimum 600 F).' }); return; }
+  let registre = null, registreKo = false;
+  try {
+    const ctl = new AbortController();
+    const t2 = setTimeout(function () { ctl.abort(); }, 6000);
+    const rr = await fetch(REGISTRY + '/check?id=' + encodeURIComponent(id), { signal: ctl.signal });
+    clearTimeout(t2);
+    if (rr.ok) registre = await rr.json(); else registreKo = true;
+  } catch (e) { registreKo = true; }
+  if (registreKo || !registre) {
+    res.status(200).json({ ok: false, montant: montant, message: 'Le registre ne repond pas pour le moment. Reessaie dans un instant.' });
+    return;
+  }
+  const trouve = !!registre.found;
+  let depotReg = null;
+  if (trouve) {
+    const raw = (registre.record && registre.record.raw) || registre.record || {};
+    const dv = String(raw.depot == null ? '' : raw.depot).replace(',', '.').replace(/[^0-9.]/g, '');
+    if (dv) { const dn = parseFloat(dv); if (isFinite(dn)) depotReg = dn; }
+  }
+  if (!trouve) {
+    res.status(200).json({ ok: false, montant: montant, registre: false, message: "Ton ID n'est pas encore dans mon registre d'inscriptions. Les IDs et les depots sont actualises toutes les 2 heures : patiente environ 2 heures, puis relance la verification." });
+    return;
+  }
+  if (depotReg !== null && depotReg < 600) {
+    res.status(200).json({ ok: false, montant: montant, registre: true, depot: Math.round(depotReg), message: 'Depot pas encore approuve : le registre indique ' + Math.round(depotReg) + ' F. Les depots sont actualises toutes les 2 heures : patiente environ 2 heures, puis relance la verification (minimum 600 F).' });
+    return;
+  }
   const token = process.env.REGISTRY_TOKEN || '';
   if (token) {
     try { await fetch(REGISTRY + '/postback?token=' + encodeURIComponent(token) + '&id=' + encodeURIComponent(id) + '&depot=' + montant + '&subid=depot'); } catch (e) {}
   }
-  res.status(200).json({ ok: true, montant: montant, declare: declareSeul, message: (declareSeul ? 'Montant declare : ' : 'Depot verifie : ') + montant + ' F.' });
+  res.status(200).json({ ok: true, montant: montant, declare: declareSeul, message: 'ID au registre, depot de ' + montant + ' F' + (declareSeul ? ' (montant declare)' : '') + ' : valide.' });
 };
