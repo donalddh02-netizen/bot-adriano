@@ -388,7 +388,8 @@
       }
       function actif(i){ var el=res.querySelector('#ck'+i); if(el) el.className='chk act'; }
       function etape2(){
-        var m1=res.querySelector('#m1'); if(m1) m1.className='mini';
+        var m1=res.querySelector('#m1'); if(m1){ m1.className='mini'; m1.style.display='none'; }
+        var l1=res.querySelector('#lc1'); if(l1) l1.style.display='none';
         var e2=res.querySelector('#et2'); if(e2) e2.style.display='block';
         var m2=res.querySelector('#m2'); if(m2) m2.className='mini scanning';
         var wt=res.querySelector('#wt'); if(wt) wt.textContent='Analyse de la capture 2…';
