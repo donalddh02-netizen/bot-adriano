@@ -84,7 +84,7 @@ module.exports = async function handler(req, res) {
   if (!ai) { res.status(200).json({ ok: false, montant: 0, message: "Analyse indisponible pour l'instant, reessaie dans un moment." }); return; }
   const montant = Math.max(0, Math.round(Number(ai.montant) || 0));
   if (ai.est_1xbet === false) { res.status(200).json({ ok: false, montant: montant, message: 'Cette capture ne montre pas un depot 1xBet.' }); return; }
-  if (montant < 600) { res.status(200).json({ ok: false, montant: montant, message: 'Le premier depot doit etre d au moins 600 F. Montant lu : ' + montant + ' F.' }); return; }
+  if (montant < 600) { res.status(200).json({ ok: false, montant: montant, message: 'Depot pas encore approuve. Les depots sont actualises toutes les 2 heures : patiente environ 2 heures, puis relance la verification. Montant lu : ' + montant + ' F (minimum 600 F).' }); return; }
   const token = process.env.REGISTRY_TOKEN || '';
   if (token) {
     try { await fetch(REGISTRY + '/postback?token=' + encodeURIComponent(token) + '&id=' + encodeURIComponent(id) + '&depot=' + montant + '&subid=depot'); } catch (e) {}
