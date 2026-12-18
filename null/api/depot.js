@@ -1,8 +1,8 @@
 // Verification du premier depot (etape 2)
 module.exports.config = { maxDuration: 60 };
-const GEMINI_MODELES = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+const GEMINI_MODELES = ['gemini-flash-lite-latest'];
 const OR_VISION = ['google/gemma-4-31b-it:free'];
-const DELAI = 11000;
+const DELAI = 9000;
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev';
 const PROMPT = "Capture d'un depot sur 1xBet. Reponds STRICTEMENT en JSON : {\"est_1xbet\": true/false, \"montant\": nombre en FCFA ou 0}. Si l'image ne montre pas 1xBet ou pas un depot, est_1xbet vaut false. Aucun texte hors JSON.";
 function imageDe(u) {
@@ -80,8 +80,11 @@ module.exports = async function handler(req, res) {
   if (!img) { res.status(400).json({ ok: false, message: 'Ajoute la capture du depot.' }); return; }
   const gemKey = process.env.GEMINI_API_KEY, orKey = process.env.OPENROUTER_API_KEY;
   let ai = null;
-  if (gemKey) { const r = await viaGeminiImage(gemKey, img, PROMPT); if (r && r.ai) ai = r.ai; }
-  if (!ai && orKey) { const r = await viaOpenRouterImage(orKey, img, PROMPT); if (r && r.ai) ai = r.ai; }
+  const lances = [];
+  if (gemKey) lances.push(viaGeminiImage(gemKey, img, PROMPT));
+  if (orKey) lances.push(viaOpenRouterImage(orKey, img, PROMPT));
+  const reponses = await Promise.all(lances);
+  for (let i = 0; i < reponses.length; i++) { if (!ai && reponses[i] && reponses[i].ai) ai = reponses[i].ai; }
   if (ai && ai.est_1xbet === false) { res.status(200).json({ ok: false, montant: declare, message: 'Cette capture ne montre pas un depot 1xBet.' }); return; }
   let montant = ai ? Math.max(0, Math.round(Number(ai.montant) || 0)) : 0;
   let declareSeul = false;
