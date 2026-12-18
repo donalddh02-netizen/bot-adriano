@@ -449,6 +449,8 @@
     var ov=document.createElement('div'); ov.className='ovl';
     ov.innerHTML='<div class="box">'
       +'<div class="top"><div class="ic">💳</div><div><div class="tt">Vérification du dépôt</div><div class="ss">Étape 2 sur 2 · premier dépôt</div></div><button class="x" type="button">✕</button></div>'
+      +'<label for="dmt">Montant du dépôt (FCFA)</label>'
+      +'<input id="dmt" type="text" inputmode="numeric" placeholder="Ex : 600">'
       +'<label>Capture du premier dépôt, avec le montant visible</label>'
       +'<label class="dz" for="capDep"><b id="td">Ajouter la capture du dépôt</b><span id="sd">JPG ou PNG</span></label>'
       +'<input id="capDep" type="file" accept="image/png,image/jpeg" style="display:none">'
@@ -458,15 +460,15 @@
       +'<button class="go" id="dgo">Vérifier mon dépôt ✨</button>'
     +'</div>';
     document.body.appendChild(ov); ov.scrollTop=0;
-    var f=ov.querySelector('#capDep'), d='', derr=ov.querySelector('#derr'),
+    var f=ov.querySelector('#capDep'), d='', dmt=ov.querySelector('#dmt'), derr=ov.querySelector('#derr'),
         dres=ov.querySelector('#dres'), dgo=ov.querySelector('#dgo');
     function reduire(file){
       return new Promise(function(resolve,reject){
         var l=new FileReader();
         l.onload=function(){ var im=new Image(); im.onload=function(){
-          var w=im.width, hh=im.height, e=Math.min(1,1100/Math.max(w,hh));
+          var w=im.width, hh=im.height, e=Math.min(1,900/Math.max(w,hh));
           var c=document.createElement('canvas'); c.width=Math.round(w*e); c.height=Math.round(hh*e);
-          c.getContext('2d').drawImage(im,0,0,c.width,c.height); resolve(c.toDataURL('image/jpeg',0.8));
+          c.getContext('2d').drawImage(im,0,0,c.width,c.height); resolve(c.toDataURL('image/jpeg',0.72));
         }; im.onerror=reject; im.src=l.result; };
         l.onerror=reject; l.readAsDataURL(file);
       });
@@ -481,11 +483,13 @@
     ov.querySelector('.x').addEventListener('click',close);
     ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
     dgo.addEventListener('click',function(){
+      var mt=(dmt.value||'').replace(/[^0-9]/g,'');
+      if(!mt){ derr.textContent='Indique le montant du dépôt.'; return; }
       if(!d){ derr.textContent='Ajoute la capture du dépôt.'; return; }
       derr.textContent=''; dgo.disabled=true; dgo.textContent='Vérification…';
       dres.className='res wait'; dres.innerHTML='<b>Lecture du dépôt…</b>';
-      fetch('/api/depot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,image:d})})
-      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+      fetch('/api/depot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,montant:mt,image:d})})
+      .then(function(r){ return r.text().then(function(t){ var j={}; try{ j=JSON.parse(t); }catch(e){ j={message:'Réponse inattendue du serveur ('+r.status+').'}; } return {ok:r.ok,j:j}; }); })
       .then(function(o){
         dgo.disabled=false; dgo.textContent='Vérifier mon dépôt ✨';
         var wd=ov.querySelector('#wd'); if(wd) wd.className='pwrap on';
