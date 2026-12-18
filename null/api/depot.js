@@ -1,0 +1,93 @@
+// Verification du premier depot (etape 2)
+module.exports.config = { maxDuration: 60 };
+const GEMINI_MODELES = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+const OR_VISION = ['google/gemma-4-31b-it:free'];
+const DELAI = 11000;
+const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev';
+const PROMPT = "Capture d'un depot sur 1xBet. Reponds STRICTEMENT en JSON : {\"est_1xbet\": true/false, \"montant\": nombre en FCFA ou 0}. Si l'image ne montre pas 1xBet ou pas un depot, est_1xbet vaut false. Aucun texte hors JSON.";
+function imageDe(u) {
+  const s = String(u || '');
+  const i = s.indexOf('base64,');
+  if (i < 0) return null;
+  const mime = (s.slice(5, i).replace(';base64', '') || 'image/jpeg').trim();
+  const data = s.slice(i + 7).replace(/\s/g, '');
+  return data ? { mimeType: mime, data: data } : null;
+}
+function extraireJson(raw) {
+  let out = null;
+  try { out = JSON.parse(raw); } catch (e) {
+    const m = /\{[\s\S]*\}/.exec(raw || '');
+    if (m) { try { out = JSON.parse(m[0]); } catch (e2) {} }
+  }
+  return out;
+}
+async function viaGeminiImage(cle, img, prompt) {
+  let err = '';
+  for (let mi = 0; mi < GEMINI_MODELES.length; mi++) {
+    const ctl = new AbortController();
+    const t = setTimeout(function () { ctl.abort(); }, DELAI);
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODELES[mi] + ':generateContent?key=' + cle, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inlineData: img }] }], generationConfig: { temperature: 0, maxOutputTokens: 200, responseMimeType: 'application/json' } }),
+        signal: ctl.signal
+      });
+      const j = await r.json(); clearTimeout(t);
+      if (!r.ok) { err = 'Gemini ' + r.status; }
+      else {
+        const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+        const out = extraireJson(parts.map(function (p) { return p.text || ''; }).join(''));
+        if (out) return { ai: out };
+        err = 'Gemini illisible';
+      }
+    } catch (e) { clearTimeout(t); err = 'Gemini reseau'; }
+  }
+  return { err: err };
+}
+async function viaOpenRouterImage(cle, img, prompt) {
+  let err = '';
+  for (let i = 0; i < OR_VISION.length; i++) {
+    const ctl = new AbortController();
+    const t = setTimeout(function () { ctl.abort(); }, DELAI);
+    try {
+      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cle, 'HTTP-Referer': 'https://bot-adriano.vercel.app', 'X-Title': 'Mr Adriano' },
+        body: JSON.stringify({ model: OR_VISION[i], messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: 'data:' + img.mimeType + ';base64,' + img.data } }] }], temperature: 0, max_tokens: 200 }),
+        signal: ctl.signal
+      });
+      const j = await r.json(); clearTimeout(t);
+      const choix = (j && j.choices && j.choices[0]) || null;
+      const raw = choix && choix.message && choix.message.content;
+      if (r.ok && raw) { const out = extraireJson(String(raw)); if (out) return { ai: out }; err = 'OpenRouter illisible'; }
+      else { err = 'OpenRouter ' + r.status; }
+    } catch (e) { clearTimeout(t); err = 'OpenRouter reseau'; }
+  }
+  return { err: err };
+}
+
+module.exports = async function handler(req, res) {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') { res.status(405).json({ ok: false, message: 'Methode non autorisee.' }); return; }
+  let b = req.body;
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+  b = b || {};
+  const id = String(b.id || '').replace(/\s/g, '');
+  const img = imageDe(b.image);
+  if (!id) { res.status(400).json({ ok: false, message: 'ID manquant.' }); return; }
+  if (!img) { res.status(400).json({ ok: false, message: 'Ajoute la capture du depot.' }); return; }
+  const gemKey = process.env.GEMINI_API_KEY, orKey = process.env.OPENROUTER_API_KEY;
+  let ai = null;
+  if (gemKey) { const r = await viaGeminiImage(gemKey, img, PROMPT); if (r && r.ai) ai = r.ai; }
+  if (!ai && orKey) { const r = await viaOpenRouterImage(orKey, img, PROMPT); if (r && r.ai) ai = r.ai; }
+  if (!ai) { res.status(200).json({ ok: false, montant: 0, message: "Analyse indisponible pour l'instant, reessaie dans un moment." }); return; }
+  const montant = Math.max(0, Math.round(Number(ai.montant) || 0));
+  if (ai.est_1xbet === false) { res.status(200).json({ ok: false, montant: montant, message: 'Cette capture ne montre pas un depot 1xBet.' }); return; }
+  if (montant < 600) { res.status(200).json({ ok: false, montant: montant, message: 'Le premier depot doit etre d au moins 600 F. Montant lu : ' + montant + ' F.' }); return; }
+  const token = process.env.REGISTRY_TOKEN || '';
+  if (token) {
+    try { await fetch(REGISTRY + '/postback?token=' + encodeURIComponent(token) + '&id=' + encodeURIComponent(id) + '&depot=' + montant + '&subid=depot'); } catch (e) {}
+  }
+  res.status(200).json({ ok: true, montant: montant, message: 'Depot verifie : ' + montant + ' F.' });
+};
