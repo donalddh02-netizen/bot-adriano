@@ -187,7 +187,7 @@ module.exports = async function handler(req, res) {
     else if (k === 'code') message = 'Le code promo est illisible sur la capture 1.';
     else if (k === 'ecran_id') message = "La capture 2 ne montre pas ton compte 1xBet avec l'ID.";
     else if (k === 'id') message = "L'ID lu sur la capture ne correspond pas a celui saisi.";
-    else if (k === 'registre') message = "Cet ID n'est pas dans mes inscriptions.";
+    else if (k === 'registre') message = "Ton inscription n'est pas encore dans mon registre. Les IDs et les depots sont actualises toutes les 2 heures : patiente environ 2 heures, puis relance la verification.";
     else if (k === 'depot') message = 'Le premier depot doit etre d au moins 600 F.';
     else message = 'Un controle a echoue.';
   } else {
