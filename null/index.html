@@ -374,6 +374,7 @@
         +'<div id="et2" style="display:none">'
           +'<div class="mini" id="m2"><img src="'+d2+'" alt=""><span class="scan"></span><span class="lb">Capture 2 · compte et ID</span></div>'
           +'<div id="lc2">'+ligne(2)+ligne(3)+ligne(4)+'</div>'
+          +'<div id=\"lcx\"></div>'
         +'</div>'
         +'<div id="vfin"></div>';
       function voir(el){ if(!el) return; try{ el.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){ try{ el.scrollIntoView(); }catch(x){} } }
@@ -415,6 +416,7 @@
           res.className='res wait'; if(wt) wt.innerHTML='Vérification incomplète ⏳';
           go.disabled=false; go.textContent='Réessayer';
         }
+        for(var x=5;x<checks.length;x++){ coche(x); }
         if(vf && message) vf.innerHTML='<div class="why">'+message+'</div>';
         voir(vf);
       }
@@ -430,6 +432,8 @@
           return;
         }
         checks=o.j.checks||[]; verdict=o.j.verdict||''; message=o.j.message||'';
+        var lcx=res.querySelector('#lcx');
+        if(lcx){ for(var x=5;x<checks.length;x++){ var dx=document.createElement('div'); dx.className='chk'; dx.id='ck'+x; dx.innerHTML='<span class=\"ic2\">⏳</span><span>'+((checks[x]&&checks[x].label)||'')+'</span>'; lcx.appendChild(dx); } }
         setTimeout(function(){ coche(0); actif(1); },350);
         setTimeout(function(){ coche(1); },900);
         setTimeout(etape2,1500);
