@@ -1,17 +1,12 @@
-// Verification des deux captures + registre
+// Verification des deux captures + registre (chaine Gemini puis OpenRouter)
 module.exports.config = { maxDuration: 60 };
 const OR_VISION = ['google/gemma-4-31b-it:free'];
 const GEMINI_MODELES = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
-const DELAI = 12000;
+const DELAI = 11000;
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
 
-const PROMPT = [
-  "Tu recois deux captures d'un utilisateur inscrit sur 1xBet.",
-  "Capture 1 : doit montrer le code promotionnel utilise.",
-  "Capture 2 : doit montrer le compte avec son identifiant joueur.",
-  "Reponds STRICTEMENT en JSON : code_ecran (booleen), code_vu (chaine), id_ecran (booleen), id_vu (chiffres seulement).",
-  "Si une image est floue ou ne concerne pas 1xBet, le booleen vaut false. Aucun texte hors JSON."
-].join(' ');
+const P1 = "Capture 1 : formulaire ou page 1xBet d'inscription montrant le code promotionnel utilise. Reponds STRICTEMENT en JSON : {\"est_1xbet\": true/false, \"code_vu\": \"le code lu ou vide\"}. Si l'image ne montre pas 1xBet, est_1xbet vaut false. Aucun texte hors JSON.";
+const P2 = "Capture 2 : compte 1xBet de l'utilisateur montrant son identifiant joueur. Reponds STRICTEMENT en JSON : {\"est_1xbet\": true/false, \"id_vu\": \"chiffres seulement ou vide\"}. Si l'image ne montre pas 1xBet, est_1xbet vaut false. Aucun texte hors JSON.";
 
 function imageDe(u) {
   const s = String(u || '');
@@ -31,7 +26,37 @@ function extraireJson(raw) {
   return out;
 }
 
-async function viaOpenRouterVision(cle, a, b) {
+async function viaGeminiImage(cle, img, prompt) {
+  let err = '';
+  for (let mi = 0; mi < GEMINI_MODELES.length; mi++) {
+    const ctl = new AbortController();
+    const t = setTimeout(function () { ctl.abort(); }, DELAI);
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODELES[mi] + ':generateContent?key=' + cle, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }, { inlineData: img }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 300, responseMimeType: 'application/json' }
+        }),
+        signal: ctl.signal
+      });
+      const j = await r.json();
+      clearTimeout(t);
+      if (!r.ok) { err = 'Gemini ' + r.status + ' ' + String((j && j.error && j.error.message) || '').slice(0, 100); }
+      else {
+        const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+        const raw = parts.map(function (p) { return p.text || ''; }).join('');
+        const out = extraireJson(raw);
+        if (out) return { ai: out };
+        err = 'Gemini reponse illisible';
+      }
+    } catch (e) { clearTimeout(t); err = 'Gemini reseau ' + String(e.message || e).slice(0, 70); }
+  }
+  return { err: err };
+}
+
+async function viaOpenRouterImage(cle, img, prompt) {
   let err = '';
   for (let i = 0; i < OR_VISION.length; i++) {
     const ctl = new AbortController();
@@ -47,18 +72,12 @@ async function viaOpenRouterVision(cle, a, b) {
         },
         body: JSON.stringify({
           model: OR_VISION[i],
-          messages: [{
-            role: 'user',
-            content: [
-              { type: 'text', text: PROMPT },
-              { type: 'text', text: 'Image 1 : capture du code promo.' },
-              { type: 'image_url', image_url: { url: 'data:' + a.mimeType + ';base64,' + a.data } },
-              { type: 'text', text: 'Image 2 : capture du compte avec identifiant.' },
-              { type: 'image_url', image_url: { url: 'data:' + b.mimeType + ';base64,' + b.data } }
-            ]
-          }],
+          messages: [{ role: 'user', content: [
+            { type: 'text', text: prompt },
+            { type: 'image_url', image_url: { url: 'data:' + img.mimeType + ';base64,' + img.data } }
+          ] }],
           temperature: 0,
-          max_tokens: 500
+          max_tokens: 300
         }),
         signal: ctl.signal
       });
@@ -71,45 +90,9 @@ async function viaOpenRouterVision(cle, a, b) {
         if (out) return { ai: out };
         err = 'OpenRouter reponse illisible';
       } else {
-        err = 'OpenRouter HTTP ' + r.status + ' ' + String((j && j.error && (j.error.message || j.error)) || '').slice(0, 140);
+        err = 'OpenRouter ' + r.status + ' ' + String((j && j.error && (j.error.message || j.error)) || '').slice(0, 100);
       }
-    } catch (e) { clearTimeout(t); err = 'OpenRouter reseau ' + String(e.message || e).slice(0, 90); }
-  }
-  return { err: err };
-}
-
-async function viaGemini(cle, a, b) {
-  let err = '';
-  for (let mi = 0; mi < GEMINI_MODELES.length; mi++) {
-    const ctl = new AbortController();
-    const t = setTimeout(function () { ctl.abort(); }, DELAI);
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODELES[mi] + ':generateContent?key=' + cle, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [
-            { text: PROMPT },
-            { text: 'Image 1 : capture du code promo.' },
-            { inlineData: a },
-            { text: 'Image 2 : capture du compte avec identifiant.' },
-            { inlineData: b }
-          ] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 500, responseMimeType: 'application/json' }
-        }),
-        signal: ctl.signal
-      });
-      const j = await r.json();
-      clearTimeout(t);
-      if (!r.ok) { err = 'Gemini HTTP ' + r.status + ' ' + String((j && j.error && j.error.message) || '').slice(0, 140); }
-      else {
-        const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-        const raw = parts.map(function (p) { return p.text || ''; }).join('');
-        const out = extraireJson(raw);
-        if (out) return { ai: out };
-        err = 'Gemini reponse illisible';
-      }
-    } catch (e) { clearTimeout(t); err = 'Gemini reseau ' + String(e.message || e).slice(0, 90); }
+    } catch (e) { clearTimeout(t); err = 'OpenRouter reseau ' + String(e.message || e).slice(0, 70); }
   }
   return { err: err };
 }
@@ -129,13 +112,46 @@ module.exports = async function handler(req, res) {
   if (!orKey && !gemKey) aiError = 'Analyse non configuree.';
   else if (!a || !bb) aiError = 'Il manque une des deux captures.';
   else {
-    const taches = [];
-    if (orKey) taches.push(viaOpenRouterVision(orKey, a, bb));
-    if (gemKey) taches.push(viaGemini(gemKey, a, bb));
-    const res0 = await Promise.all(taches);
-    const bon = res0.filter(function (r) { return r && r.ai; })[0];
-    if (bon) ai = bon.ai;
-    else aiError = res0.map(function (r) { return (r && r.err) || ''; }).filter(Boolean).join(' | ');
+    const erreurs = [];
+    // Etape 1 : Gemini lit la capture du code promo
+    let e1 = null;
+    if (gemKey) {
+      const r1 = await viaGeminiImage(gemKey, a, P1);
+      if (r1 && r1.ai) e1 = r1.ai; else if (r1 && r1.err) erreurs.push(r1.err);
+    }
+    if (!e1 && orKey) {
+      const r1b = await viaOpenRouterImage(orKey, a, P1);
+      if (r1b && r1b.ai) e1 = r1b.ai; else if (r1b && r1b.err) erreurs.push(r1b.err);
+    }
+    if (!e1) {
+      aiError = erreurs.join(' | ') || 'Analyse indisponible.';
+    } else if (e1.est_1xbet === false) {
+      // Feu rouge : inutile de lire la seconde capture
+      ai = { code_ecran: false, code_vu: String(e1.code_vu || ''), id_ecran: false, id_vu: '' };
+    } else {
+      // Etape 2 : OpenRouter lit la capture du compte
+      let e2 = null;
+      if (orKey) {
+        const r2 = await viaOpenRouterImage(orKey, bb, P2);
+        if (r2 && r2.ai) e2 = r2.ai; else if (r2 && r2.err) erreurs.push(r2.err);
+      }
+      if (!e2 && gemKey) {
+        const r2b = await viaGeminiImage(gemKey, bb, P2);
+        if (r2b && r2b.ai) e2 = r2b.ai; else if (r2b && r2b.err) erreurs.push(r2b.err);
+      }
+      if (e2) {
+        ai = {
+          code_ecran: true,
+          code_vu: String(e1.code_vu || ''),
+          id_ecran: !!e2.est_1xbet,
+          id_vu: String(e2.id_vu || '')
+        };
+      } else {
+        // Capture 1 validee quand meme : on garde son resultat
+        ai = { code_ecran: true, code_vu: String(e1.code_vu || ''), id_ecran: null, id_vu: '' };
+        aiError = erreurs.join(' | ');
+      }
+    }
   }
   const idDigits = id.replace(/\D/g, '');
   const idVu = ai ? String(ai.id_vu || '').replace(/\D/g, '') : '';
@@ -143,8 +159,8 @@ module.exports = async function handler(req, res) {
   const checks = [
     { key: 'ecran_code', label: 'Capture 1 : code promo sur 1xBet', ok: ai ? !!ai.code_ecran : null },
     { key: 'code', label: 'Code promo lisible', ok: ai ? !!ai.code_ecran && !!codeVu : null, note: codeVu ? 'lu : ' + codeVu : '' },
-    { key: 'ecran_id', label: 'Capture 2 : compte et ID sur 1xBet', ok: ai ? !!ai.id_ecran : null },
-    { key: 'id', label: 'ID identique a celui saisi', ok: ai ? (!!idVu && idDigits.length > 0 && idVu.indexOf(idDigits) >= 0) : null, note: idVu ? 'lu : ' + idVu : '' }
+    { key: 'ecran_id', label: 'Capture 2 : compte et ID sur 1xBet', ok: ai ? (ai.id_ecran === null ? null : !!ai.id_ecran) : null },
+    { key: 'id', label: 'ID identique a celui saisi', ok: (ai && ai.id_ecran === null) ? null : (ai ? (!!idVu && idDigits.length > 0 && idVu.indexOf(idDigits) >= 0) : null), note: idVu ? 'lu : ' + idVu : '' }
   ];
   let found = false, record = null;
   try {
@@ -167,12 +183,16 @@ module.exports = async function handler(req, res) {
   if (verdict === 'valide') message = 'Compte verifie : code promo, ID et registre concordent.';
   else if (failed.length) {
     const k = failed[0].key;
-    if (k === 'ecran_code') message = 'La capture 1 ne montre pas 1xBet avec le code promo.';
+    if (k === 'ecran_code') message = "La capture 1 ne montre pas 1xBet avec le code promo.";
     else if (k === 'code') message = 'Le code promo est illisible sur la capture 1.';
-    else if (k === 'ecran_id') message = 'La capture 2 ne montre pas ton compte 1xBet avec l ID.';
-    else if (k === 'id') message = 'L ID lu ne correspond pas a celui saisi.';
-    else if (k === 'depot') message = 'Le premier depot enregistre est inferieur a 600 F.';
-    else message = 'Cet ID n apparait pas encore dans mes inscriptions 1xBet.';
-  } else message = aiError || 'Verification incomplete, reessaie.';
-  res.status(200).json({ version: 'v16', verdict, checks, ia_error: ai ? null : aiError, message, record: record || null });
+    else if (k === 'ecran_id') message = "La capture 2 ne montre pas ton compte 1xBet avec l'ID.";
+    else if (k === 'id') message = "L'ID lu sur la capture ne correspond pas a celui saisi.";
+    else if (k === 'registre') message = "Cet ID n'est pas dans mes inscriptions.";
+    else if (k === 'depot') message = 'Le premier depot doit etre d au moins 600 F.';
+    else message = 'Un controle a echoue.';
+  } else {
+    message = 'Verification incomplete : ' + attente.map(function (c) { return c.label; }).join(', ') + '.';
+  }
+  if (aiError && verdict !== 'valide') message = message + ' (' + aiError.slice(0, 160) + ')';
+  res.status(200).json({ version: 'v17', verdict: verdict, message: message, checks: checks, ia_error: aiError, record: record });
 };
