@@ -404,6 +404,10 @@
           go.disabled=false; go.setAttribute('data-done','1'); go.textContent='Continuer ➜';
           go.onclick=function(){ close(); addBub('Mes captures sont envoyées ✅ (ID : '+id+')',true);
             addBub('Parfait ✅ Étape 1 validée.<br><br>2️⃣ Passe maintenant au <b>premier dépôt</b> de 600 F minimum, puis reviens avec la capture.',false);
+            var wd=document.createElement('div'); wd.className='qr';
+            wd.innerHTML='<button id="goDepot">Vérifier mon dépôt</button>';
+            convo.appendChild(wd);
+            wd.querySelector('#goDepot').addEventListener('click',function(){ wd.remove(); openDepot(id); });
             setTimeout(function(){ openDepot(id); },600);
           };
         } else if(verdict==='refuse'){
