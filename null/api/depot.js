@@ -74,6 +74,7 @@ module.exports = async function handler(req, res) {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   b = b || {};
   const id = String(b.id || '').replace(/\s/g, '');
+  const declare = Math.max(0, Math.round(Number(b.montant) || 0));
   const img = imageDe(b.image);
   if (!id) { res.status(400).json({ ok: false, message: 'ID manquant.' }); return; }
   if (!img) { res.status(400).json({ ok: false, message: 'Ajoute la capture du depot.' }); return; }
@@ -81,13 +82,15 @@ module.exports = async function handler(req, res) {
   let ai = null;
   if (gemKey) { const r = await viaGeminiImage(gemKey, img, PROMPT); if (r && r.ai) ai = r.ai; }
   if (!ai && orKey) { const r = await viaOpenRouterImage(orKey, img, PROMPT); if (r && r.ai) ai = r.ai; }
-  if (!ai) { res.status(200).json({ ok: false, montant: 0, message: "Analyse indisponible pour l'instant, reessaie dans un moment." }); return; }
-  const montant = Math.max(0, Math.round(Number(ai.montant) || 0));
-  if (ai.est_1xbet === false) { res.status(200).json({ ok: false, montant: montant, message: 'Cette capture ne montre pas un depot 1xBet.' }); return; }
+  if (ai && ai.est_1xbet === false) { res.status(200).json({ ok: false, montant: declare, message: 'Cette capture ne montre pas un depot 1xBet.' }); return; }
+  let montant = ai ? Math.max(0, Math.round(Number(ai.montant) || 0)) : 0;
+  let declareSeul = false;
+  if (!montant) { montant = declare; declareSeul = true; }
+  if (!montant) { res.status(200).json({ ok: false, montant: 0, message: 'Indique le montant du depot ou ajoute une capture lisible.' }); return; }
   if (montant < 600) { res.status(200).json({ ok: false, montant: montant, message: 'Depot pas encore approuve. Les depots sont actualises toutes les 2 heures : patiente environ 2 heures, puis relance la verification. Montant lu : ' + montant + ' F (minimum 600 F).' }); return; }
   const token = process.env.REGISTRY_TOKEN || '';
   if (token) {
     try { await fetch(REGISTRY + '/postback?token=' + encodeURIComponent(token) + '&id=' + encodeURIComponent(id) + '&depot=' + montant + '&subid=depot'); } catch (e) {}
   }
-  res.status(200).json({ ok: true, montant: montant, message: 'Depot verifie : ' + montant + ' F.' });
+  res.status(200).json({ ok: true, montant: montant, declare: declareSeul, message: (declareSeul ? 'Montant declare : ' : 'Depot verifie : ') + montant + ' F.' });
 };
