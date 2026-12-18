@@ -64,8 +64,9 @@
   .qr button{flex:1;min-width:150px;background:transparent;border:1px solid #4a3a10;color:var(--gold);border-radius:12px;padding:11px 12px;font-size:13px;font-weight:600;cursor:pointer}
   .bub .code{margin:9px 0 4px}
 
-  .ovl{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
-  .ovl .box{width:100%;max-width:420px;background:#14110a;border:1px solid #4a3a10;border-radius:20px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .ovl{position:fixed;inset:0;background:rgba(0,0,0,.72);display:block;padding:10px 10px 30px;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .ovl .box{width:100%;max-width:420px;margin:0 auto;background:#14110a;border:1px solid #4a3a10;border-radius:20px;padding:16px 16px 22px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .ovl .res .mini{margin:10px 0 6px}
   .ovl .top{display:flex;align-items:flex-start;gap:11px;margin-bottom:14px}
   .ovl .ic{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:18px;color:#100b00}
   .ovl .tt{font-size:15.5px;font-weight:700}
@@ -298,6 +299,7 @@
       +'</div>'
       +'</div>';
     document.body.appendChild(ov);
+    ov.scrollTop=0;
     var idEl=ov.querySelector('#accId'), err=ov.querySelector('#verr'),
         res=ov.querySelector('#vres'), go=ov.querySelector('#vgo'), next=ov.querySelector('#vnext'),
         blk1=ov.querySelector('#blk1'), blk2=ov.querySelector('#blk2'),
@@ -344,6 +346,7 @@
       err.textContent='';
       blk1.className='blk'; blk2.className='blk on';
       stp1.className='stp done'; stp2.className='stp on';
+      try{ ov.scrollTo({top:0,behavior:'smooth'}); }catch(x){ ov.scrollTop=0; }
     });
     function close(){ ov.remove(); }
     ov.querySelector('.x').addEventListener('click',close);
@@ -354,49 +357,50 @@
       w2.className='pwrap'+(d2?' on':'')+(actif?' scanning':'');
     }
     go.addEventListener('click',function(){
+      if(go.getAttribute('data-done')==='1'){ return; }
       var id=(idEl.value||'').replace(/\s/g,'');
       if(!id){ err.textContent='Entre ton ID de compte.'; return; }
       if(id.length<5){ err.textContent='Cet ID semble trop court, vérifie-le.'; return; }
       if(!d1){ err.textContent='Il manque la capture du code promo.'; return; }
-      if(!d2){ err.textContent='Ajoute la capture du compte avec l\'ID.'; return; }
+      if(!d2){ err.textContent="Ajoute la capture du compte avec l'ID."; return; }
       err.textContent='';
       go.disabled=true; go.textContent='Analyse en cours…';
-      var enCours='';
       var libelles=['Capture 1 : code promo sur 1xBet','Code promo lisible','Capture 2 : compte et ID sur 1xBet','ID identique à celui saisi','ID présent dans mes inscriptions'];
-      for(var li=0;li<libelles.length;li++){ enCours+='<div class="chk" data-i="'+li+'"><span class="ic2">⏳</span><span>'+libelles[li]+'</span></div>'; }
+      function ligne(i){ return '<div class="chk" id="ck'+i+'"><span class="ic2">⏳</span><span>'+libelles[i]+'</span></div>'; }
       res.className='res wait';
-      res.innerHTML='<b id="wt">Analyse en cours… l\'IA lit tes captures</b>'
-        +'<div class="duo"><div class="mini scanning" id="m1"><img src="'+d1+'" alt=""><span class="scan"></span><span class="lb">Capture 1</span></div>'
-        +'<div class="mini" id="m2"><img src="'+d2+'" alt=""><span class="scan"></span><span class="lb">Capture 2</span></div></div>'
-        +'<div id="lc">'+enCours+'</div>';
-      var cpt=0;
-      var anim=setInterval(function(){
-        cpt++;
-        var m1=res.querySelector('#m1'), m2=res.querySelector('#m2');
-        if(m1) m1.className='mini'+((cpt%2)===1?' scanning':'');
-        if(m2) m2.className='mini'+((cpt%2)===0?' scanning':'');
-        var items=res.querySelectorAll('#lc .chk');
-        for(var k=0;k<items.length;k++){ items[k].className='chk'+(k===(cpt%items.length)?' act':''); }
-      },900);
-      fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({id:id,code:lastCode,imageCode:d1,imageId:d2})})
-      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
-      .then(function(o){
-        clearInterval(anim);
-        go.disabled=false; go.textContent='Vérifier mes captures ✨';
-        if(!o.ok || o.j.error){
-          res.className='res no'; res.textContent=(o.j && o.j.error) || 'Vérification indisponible, réessaie.';
-          return;
-        }
-        clearInterval(anim);
-        var checks=o.j.checks||[], liste='';
-        for(var ci=0;ci<checks.length;ci++){
-          var ck=checks[ci], ico = ck.ok===true?'✅':(ck.ok===false?'❌':'⏳');
-          liste+='<div class="chk"><span class="ic2">'+ico+'</span><span>'+ck.label+(ck.note?' <i>('+ck.note+')</i>':'')+'</span></div>';
-        }
-        if(o.j.verdict==='valide'){
-          res.className='res ok'; res.innerHTML='<b>Compte vérifié ✅</b>'+liste;
-          go.textContent='Continuer ➜';
+      res.innerHTML='<b id="wt">Analyse de la capture 1…</b>'
+        +'<div class="mini scanning" id="m1"><img src="'+d1+'" alt=""><span class="scan"></span><span class="lb">Capture 1 · code promo</span></div>'
+        +'<div id="lc1">'+ligne(0)+ligne(1)+'</div>'
+        +'<div id="et2" style="display:none">'
+          +'<div class="mini" id="m2"><img src="'+d2+'" alt=""><span class="scan"></span><span class="lb">Capture 2 · compte et ID</span></div>'
+          +'<div id="lc2">'+ligne(2)+ligne(3)+ligne(4)+'</div>'
+        +'</div>'
+        +'<div id="vfin"></div>';
+      function voir(el){ if(!el) return; try{ el.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){ try{ el.scrollIntoView(); }catch(x){} } }
+      var checks=[], verdict='', message='';
+      function coche(i){
+        var el=res.querySelector('#ck'+i); if(!el) return;
+        var ck=checks[i]||{};
+        var ico=ck.ok===true?'✅':(ck.ok===false?'❌':'⏳');
+        el.className='chk';
+        el.innerHTML='<span class="ic2">'+ico+'</span><span>'+(ck.label||libelles[i])+(ck.note?' <i>('+ck.note+')</i>':'')+'</span>';
+      }
+      function actif(i){ var el=res.querySelector('#ck'+i); if(el) el.className='chk act'; }
+      function etape2(){
+        var m1=res.querySelector('#m1'); if(m1) m1.className='mini';
+        var e2=res.querySelector('#et2'); if(e2) e2.style.display='block';
+        var m2=res.querySelector('#m2'); if(m2) m2.className='mini scanning';
+        var wt=res.querySelector('#wt'); if(wt) wt.textContent='Analyse de la capture 2…';
+        actif(2); voir(res.querySelector('#m2'));
+        setTimeout(function(){ coche(2); actif(3); },600);
+        setTimeout(function(){ coche(3); actif(4); },1150);
+        setTimeout(function(){ coche(4); var m=res.querySelector('#m2'); if(m) m.className='mini'; fin(); },1700);
+      }
+      function fin(){
+        var wt=res.querySelector('#wt'), vf=res.querySelector('#vfin');
+        if(verdict==='valide'){
+          res.className='res ok'; if(wt) wt.innerHTML='Compte vérifié ✅';
+          go.disabled=false; go.setAttribute('data-done','1'); go.textContent='Continuer ➜';
           go.onclick=function(){ close(); addBub('Mes captures sont envoyées ✅ (ID : '+id+')',true);
             addBub('Parfait ✅ Étape 1 validée.<br><br>2️⃣ Il te reste le <b>premier dépôt</b> sur ton compte 1xBet pour débloquer le bot.',false);
             var w=document.createElement('div'); w.className='qr';
@@ -404,18 +408,36 @@
             convo.appendChild(w);
             w.querySelector('#askDepot').addEventListener('click',function(){ w.remove(); botReply('depot'); });
           };
-        } else if(o.j.verdict==='refuse'){
-          res.className='res no'; res.innerHTML='<b>Vérification refusée ❌</b>'+liste+'<div class="why">'+(o.j.message||'')+'</div>';
-          go.textContent='Réessayer avec d\'autres captures';
+        } else if(verdict==='refuse'){
+          res.className='res no'; if(wt) wt.innerHTML='Vérification refusée ❌';
+          go.disabled=false; go.textContent="Réessayer avec d'autres captures";
         } else {
-          res.className='res wait'; res.innerHTML='<b>Vérification incomplète ⏳</b>'+liste+'<div class="why">'+(o.j.message||'')+'</div>';
-          go.textContent='Réessayer';
+          res.className='res wait'; if(wt) wt.innerHTML='Vérification incomplète ⏳';
+          go.disabled=false; go.textContent='Réessayer';
         }
+        if(vf && message) vf.innerHTML='<div class="why">'+message+'</div>';
+        voir(vf);
+      }
+      actif(0);
+      fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id:id,code:lastCode,imageCode:d1,imageId:d2})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+      .then(function(o){
+        if(!o.ok || !o.j || o.j.error){
+          res.className='res no';
+          res.innerHTML='<b>Vérification indisponible</b><div class="why">'+((o.j&&o.j.error)||'Réessaie dans un instant.')+'</div>';
+          go.disabled=false; go.textContent='Réessayer';
+          return;
+        }
+        checks=o.j.checks||[]; verdict=o.j.verdict||''; message=o.j.message||'';
+        setTimeout(function(){ coche(0); actif(1); },350);
+        setTimeout(function(){ coche(1); },900);
+        setTimeout(etape2,1500);
       })
       .catch(function(){
-        clearInterval(anim);
-        go.disabled=false; go.textContent='Vérifier mes captures ✨';
-        res.className='res no'; res.textContent='Connexion impossible, vérifie ton réseau puis réessaie.';
+        res.className='res no';
+        res.innerHTML='<b>Connexion impossible</b><div class="why">Vérifie ton réseau puis réessaie.</div>';
+        go.disabled=false; go.textContent='Réessayer';
       });
     });
   }
