@@ -1,8 +1,8 @@
 // Verification des deux captures + registre
 module.exports.config = { maxDuration: 60 };
 const OR_VISION = ['google/gemma-4-31b-it:free'];
-const GEMINI_MODELES = ['gemini-flash-latest'];
-const DELAI = 14000;
+const GEMINI_MODELES = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+const DELAI = 12000;
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
 
 const PROMPT = [
