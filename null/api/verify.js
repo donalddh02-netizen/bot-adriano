@@ -1,7 +1,8 @@
 // Verification des deux captures + registre
 module.exports.config = { maxDuration: 60 };
-const OR_VISION = ['google/gemma-4-31b-it:free', 'nvidia/nemotron-3.5-super-vl:free'];
-const GEMINI_MODELES = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+const OR_VISION = ['google/gemma-4-31b-it:free'];
+const GEMINI_MODELES = ['gemini-flash-latest'];
+const DELAI = 14000;
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
 
 const PROMPT = [
@@ -34,7 +35,7 @@ async function viaOpenRouterVision(cle, a, b) {
   let err = '';
   for (let i = 0; i < OR_VISION.length; i++) {
     const ctl = new AbortController();
-    const t = setTimeout(function () { ctl.abort(); }, 30000);
+    const t = setTimeout(function () { ctl.abort(); }, DELAI);
     try {
       const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
@@ -81,7 +82,7 @@ async function viaGemini(cle, a, b) {
   let err = '';
   for (let mi = 0; mi < GEMINI_MODELES.length; mi++) {
     const ctl = new AbortController();
-    const t = setTimeout(function () { ctl.abort(); }, 30000);
+    const t = setTimeout(function () { ctl.abort(); }, DELAI);
     try {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODELES[mi] + ':generateContent?key=' + cle, {
         method: 'POST',
@@ -94,7 +95,7 @@ async function viaGemini(cle, a, b) {
             { text: 'Image 2 : capture du compte avec identifiant.' },
             { inlineData: b }
           ] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 500, thinkingConfig: { thinkingBudget: 0 } }
+          generationConfig: { temperature: 0, maxOutputTokens: 500, responseMimeType: 'application/json' }
         }),
         signal: ctl.signal
       });
