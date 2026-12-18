@@ -374,7 +374,6 @@
         +'<div id="et2" style="display:none">'
           +'<div class="mini" id="m2"><img src="'+d2+'" alt=""><span class="scan"></span><span class="lb">Capture 2 · compte et ID</span></div>'
           +'<div id="lc2">'+ligne(2)+ligne(3)+ligne(4)+'</div>'
-          +'<div id=\"lcx\"></div>'
         +'</div>'
         +'<div id="vfin"></div>';
       function voir(el){ if(!el) return; try{ el.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){ try{ el.scrollIntoView(); }catch(x){} } }
@@ -404,11 +403,8 @@
           res.className='res ok'; if(wt) wt.innerHTML='Compte vérifié ✅';
           go.disabled=false; go.setAttribute('data-done','1'); go.textContent='Continuer ➜';
           go.onclick=function(){ close(); addBub('Mes captures sont envoyées ✅ (ID : '+id+')',true);
-            addBub('Parfait ✅ Étape 1 validée.<br><br>2️⃣ Il te reste le <b>premier dépôt</b> sur ton compte 1xBet pour débloquer le bot.',false);
-            var w=document.createElement('div'); w.className='qr';
-            w.innerHTML='<button id="askDepot">Comment faire le dépôt ?</button>';
-            convo.appendChild(w);
-            w.querySelector('#askDepot').addEventListener('click',function(){ w.remove(); botReply('depot'); });
+            addBub('Parfait ✅ Étape 1 validée.<br><br>2️⃣ Passe maintenant au <b>premier dépôt</b> de 600 F minimum, puis reviens avec la capture.',false);
+            setTimeout(function(){ openDepot(id); },600);
           };
         } else if(verdict==='refuse'){
           res.className='res no'; if(wt) wt.innerHTML='Vérification refusée ❌';
@@ -417,7 +413,6 @@
           res.className='res wait'; if(wt) wt.innerHTML='Vérification incomplète ⏳';
           go.disabled=false; go.textContent='Réessayer';
         }
-        for(var x=5;x<checks.length;x++){ coche(x); }
         if(vf && message) vf.innerHTML='<div class="why">'+message+'</div>';
         voir(vf);
       }
@@ -433,8 +428,7 @@
           return;
         }
         checks=o.j.checks||[]; verdict=o.j.verdict||''; message=o.j.message||'';
-        var lcx=res.querySelector('#lcx');
-        if(lcx){ for(var x=5;x<checks.length;x++){ var dx=document.createElement('div'); dx.className='chk'; dx.id='ck'+x; dx.innerHTML='<span class=\"ic2\">⏳</span><span>'+((checks[x]&&checks[x].label)||'')+'</span>'; lcx.appendChild(dx); } }
+
         setTimeout(function(){ coche(0); actif(1); },350);
         setTimeout(function(){ coche(1); },900);
         setTimeout(etape2,1500);
@@ -444,6 +438,68 @@
         res.innerHTML='<b>Connexion impossible</b><div class="why">Vérifie ton réseau puis réessaie.</div>';
         go.disabled=false; go.textContent='Réessayer';
       });
+    });
+  }
+
+  function openDepot(id){
+    var ov=document.createElement('div'); ov.className='ovl';
+    ov.innerHTML='<div class="box">'
+      +'<div class="top"><div class="ic">💳</div><div><div class="tt">Vérification du dépôt</div><div class="ss">Étape 2 sur 2 · premier dépôt</div></div><button class="x" type="button">✕</button></div>'
+      +'<label>Capture du premier dépôt, avec le montant visible</label>'
+      +'<label class="dz" for="capDep"><b id="td">Ajouter la capture du dépôt</b><span id="sd">JPG ou PNG</span></label>'
+      +'<input id="capDep" type="file" accept="image/png,image/jpeg" style="display:none">'
+      +'<div class="pwrap" id="wd"><span class="ptag">Dépôt</span><img id="pd" alt=""><span class="scan"></span></div>'
+      +'<div class="res" id="dres"></div>'
+      +'<div class="err" id="derr"></div>'
+      +'<button class="go" id="dgo">Vérifier mon dépôt ✨</button>'
+    +'</div>';
+    document.body.appendChild(ov); ov.scrollTop=0;
+    var f=ov.querySelector('#capDep'), d='', derr=ov.querySelector('#derr'),
+        dres=ov.querySelector('#dres'), dgo=ov.querySelector('#dgo');
+    function reduire(file){
+      return new Promise(function(resolve,reject){
+        var l=new FileReader();
+        l.onload=function(){ var im=new Image(); im.onload=function(){
+          var w=im.width, hh=im.height, e=Math.min(1,1100/Math.max(w,hh));
+          var c=document.createElement('canvas'); c.width=Math.round(w*e); c.height=Math.round(hh*e);
+          c.getContext('2d').drawImage(im,0,0,c.width,c.height); resolve(c.toDataURL('image/jpeg',0.8));
+        }; im.onerror=reject; im.src=l.result; };
+        l.onerror=reject; l.readAsDataURL(file);
+      });
+    }
+    f.addEventListener('change',function(){
+      var file=f.files[0]; if(!file) return;
+      ov.querySelector('#td').textContent='Capture ajoutée ✅'; ov.querySelector('#sd').textContent=file.name;
+      derr.textContent='';
+      reduire(file).then(function(url){ ov.querySelector('#pd').src=url; ov.querySelector('#wd').className='pwrap on scanning'; d=url; }).catch(function(){ derr.textContent='Cette image ne peut pas être lue.'; });
+    });
+    function close(){ ov.remove(); }
+    ov.querySelector('.x').addEventListener('click',close);
+    ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+    dgo.addEventListener('click',function(){
+      if(!d){ derr.textContent='Ajoute la capture du dépôt.'; return; }
+      derr.textContent=''; dgo.disabled=true; dgo.textContent='Vérification…';
+      dres.className='res wait'; dres.innerHTML='<b>Lecture du dépôt…</b>';
+      fetch('/api/depot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,image:d})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+      .then(function(o){
+        dgo.disabled=false; dgo.textContent='Vérifier mon dépôt ✨';
+        var wd=ov.querySelector('#wd'); if(wd) wd.className='pwrap on';
+        var j=o.j||{};
+        if(o.ok && j.ok){
+          dres.className='res ok'; dres.innerHTML='<b>Dépôt vérifié ✅</b><div class="why">'+(j.montant||0)+' F enregistrés.</div>';
+          dgo.textContent='Terminer ➜';
+          dgo.onclick=function(){ close(); addBub('Mon dépôt est fait ✅',true);
+            addBub('Parfait ✅ Les deux étapes sont validées. Voici mon bot Telegram :',false);
+            var a=document.createElement('div'); a.className='qr';
+            a.innerHTML='<a class="btn gold" href="https://t.me/mr_adriano_bot_free_ai" target="_blank" rel="noopener">Ouvrir mon bot</a>';
+            convo.appendChild(a);
+          };
+        } else {
+          dres.className='res no'; dres.innerHTML='<b>Dépôt non validé ❌</b><div class="why">'+(j.message||'Réessaie avec une autre capture.')+'</div>';
+        }
+      })
+      .catch(function(){ dgo.disabled=false; dgo.textContent='Vérifier mon dépôt ✨'; dres.className='res no'; dres.textContent='Connexion impossible, réessaie.'; });
     });
   }
 
