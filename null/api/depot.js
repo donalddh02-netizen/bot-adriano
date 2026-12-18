@@ -4,7 +4,7 @@ const GEMINI_MODELES = ['gemini-flash-lite-latest'];
 const OR_VISION = ['google/gemma-4-31b-it:free'];
 const DELAI = 9000;
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev';
-const PROMPT = "Capture d'un depot sur 1xBet. Reponds STRICTEMENT en JSON : {\"est_1xbet\": true/false, \"montant\": nombre en FCFA ou 0}. Si l'image ne montre pas 1xBet ou pas un depot, est_1xbet vaut false. Aucun texte hors JSON.";
+const PROMPT = "Capture 1xBet montrant soit un depot (recu, confirmation, historique), soit le solde du compte apres depot. Reponds STRICTEMENT en JSON : {\"est_1xbet\": true/false, \"montant\": nombre en FCFA du depot ou du solde, ou 0}. Si l'image ne montre pas 1xBet, est_1xbet vaut false. Aucun texte hors JSON.";
 function imageDe(u) {
   const s = String(u || '');
   const i = s.indexOf('base64,');
