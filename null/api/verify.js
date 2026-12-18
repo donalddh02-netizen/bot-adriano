@@ -2,7 +2,7 @@
 module.exports.config = { maxDuration: 60 };
 const OR_VISION = ['google/gemma-4-31b-it:free'];
 const GEMINI_MODELES = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
-const DELAI = 11000;
+const DELAI = 9000;
 const REGISTRY = 'https://adriano-ids.donalddh02.workers.dev/check?id=';
 
 const P1 = "Capture 1 : formulaire ou page 1xBet d'inscription montrant le code promotionnel utilise. Reponds STRICTEMENT en JSON : {\"est_1xbet\": true/false, \"code_vu\": \"le code lu ou vide\"}. Si l'image ne montre pas 1xBet, est_1xbet vaut false. Aucun texte hors JSON.";
@@ -131,13 +131,13 @@ module.exports = async function handler(req, res) {
     } else {
       // Etape 2 : OpenRouter lit la capture du compte
       let e2 = null;
-      if (orKey) {
-        const r2 = await viaOpenRouterImage(orKey, bb, P2);
-        if (r2 && r2.ai) e2 = r2.ai; else if (r2 && r2.err) erreurs.push(r2.err);
-      }
-      if (!e2 && gemKey) {
-        const r2b = await viaGeminiImage(gemKey, bb, P2);
-        if (r2b && r2b.ai) e2 = r2b.ai; else if (r2b && r2b.err) erreurs.push(r2b.err);
+      const l2 = [];
+      if (orKey) l2.push(viaOpenRouterImage(orKey, bb, P2));
+      if (gemKey) l2.push(viaGeminiImage(gemKey, bb, P2));
+      const r2s = await Promise.all(l2);
+      for (let k = 0; k < r2s.length; k++) {
+        if (r2s[k] && r2s[k].ai && !e2) e2 = r2s[k].ai;
+        else if (r2s[k] && r2s[k].err) erreurs.push(r2s[k].err);
       }
       if (e2) {
         ai = {
